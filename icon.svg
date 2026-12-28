@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" role="img" aria-label="Портал помощников">
+  <defs>
+    <linearGradient id="iconBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2B2B2F"/>
+      <stop offset="100%" stop-color="#121214"/>
+    </linearGradient>
+    <radialGradient id="iconFace" cx="36%" cy="26%" r="80%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="46%" stop-color="#E7E7EB"/>
+      <stop offset="100%" stop-color="#B7B7BE"/>
+    </radialGradient>
+  </defs>
+  <rect width="180" height="180" fill="url(#iconBg)"/>
+  <ellipse cx="90" cy="128" rx="74" ry="70" fill="url(#iconFace)"/>
+  <ellipse cx="68" cy="86" rx="22" ry="12" fill="#FFFFFF" opacity="0.26"/>
+  <g fill="#161618">
+    <rect x="62" y="96" width="20" height="44" rx="10" transform="rotate(18 72 118)"/>
+    <rect x="100" y="90" width="20" height="44" rx="10" transform="rotate(18 110 112)"/>
+  </g>
+</svg>
