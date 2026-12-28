@@ -157,10 +157,82 @@ a {
   margin-bottom: 28px;
 }
 
-.login-logo {
+.mascot {
   display: block;
+  overflow: visible;
+}
+
+.mascot-lg {
+  width: 84px;
+  height: 84px;
   margin: 0 auto 16px;
-  border-radius: 16px;
+}
+
+.mascot-md {
+  width: 56px;
+  height: 56px;
+}
+
+.mascot-sm {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+}
+
+.mascot-float {
+  transform-origin: 90px 120px;
+  animation: mascot-float 5.6s ease-in-out infinite;
+}
+
+.mascot-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mascot-blink 4.6s ease-in-out infinite;
+}
+
+.mascot-eye-r {
+  animation-delay: 0.08s;
+}
+
+.mascot-eyes-think {
+  animation: mascot-look 3.4s ease-in-out infinite;
+}
+
+@keyframes mascot-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1.1deg);
+  }
+  50% {
+    transform: translateY(-3px) rotate(1.2deg);
+  }
+}
+
+@keyframes mascot-blink {
+  0%,
+  90%,
+  100% {
+    transform: scaleY(1);
+  }
+  93% {
+    transform: scaleY(0.08);
+  }
+  96% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes mascot-look {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  35% {
+    transform: translateX(3px);
+  }
+  70% {
+    transform: translateX(-2px);
+  }
 }
 
 .login-brand h1 {
@@ -488,11 +560,18 @@ a {
 }
 
 .chat-empty-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
   color: var(--text-secondary);
-  padding: 10px 14px;
-  border-radius: 999px;
-  background: var(--bg-input);
+  padding: 8px 14px 4px;
   font-size: 0.92rem;
+  text-align: center;
+}
+
+.chat-empty-card p {
+  margin: 0;
 }
 
 .chat-view {
@@ -636,6 +715,9 @@ a {
 }
 
 .waiting-indicator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
   padding: 0 calc(20px + var(--safe-right)) 8px calc(20px + var(--safe-left));
   color: var(--waiting);
@@ -827,5 +909,11 @@ a {
 @media (prefers-reduced-motion: reduce) {
   * {
     scroll-behavior: auto !important;
+  }
+
+  .mascot-float,
+  .mascot-eye,
+  .mascot-eyes-think {
+    animation: none !important;
   }
 }
