@@ -157,81 +157,65 @@ a {
   margin-bottom: 28px;
 }
 
-.mascot {
+.mascot,
+.app-icon {
   display: block;
-  overflow: visible;
+  border-radius: 22%;
+  object-fit: cover;
 }
 
 .mascot-lg {
   width: 84px;
   height: 84px;
   margin: 0 auto 16px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.14);
+  animation: icon-breathe 5.2s ease-in-out infinite;
 }
 
 .mascot-md {
   width: 56px;
   height: 56px;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.12);
+  animation: icon-float 4.8s ease-in-out infinite;
 }
 
 .mascot-sm {
   width: 28px;
   height: 28px;
   flex: 0 0 auto;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+  animation: icon-pulse 2.8s ease-in-out infinite;
 }
 
-.mascot-float {
-  transform-origin: 90px 120px;
-  animation: mascot-float 5.6s ease-in-out infinite;
-}
-
-.mascot-eye {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: mascot-blink 4.6s ease-in-out infinite;
-}
-
-.mascot-eye-r {
-  animation-delay: 0.08s;
-}
-
-.mascot-eyes-think {
-  animation: mascot-look 3.4s ease-in-out infinite;
-}
-
-@keyframes mascot-float {
+@keyframes icon-breathe {
   0%,
   100% {
-    transform: translateY(0) rotate(-1.1deg);
+    transform: translateY(0) scale(1);
   }
   50% {
-    transform: translateY(-3px) rotate(1.2deg);
+    transform: translateY(-3px) scale(1.025);
   }
 }
 
-@keyframes mascot-blink {
+@keyframes icon-float {
   0%,
-  90%,
   100% {
-    transform: scaleY(1);
+    transform: translateY(0);
   }
-  93% {
-    transform: scaleY(0.08);
-  }
-  96% {
-    transform: scaleY(1);
+  50% {
+    transform: translateY(-3px);
   }
 }
 
-@keyframes mascot-look {
+@keyframes icon-pulse {
   0%,
   100% {
-    transform: translateX(0);
+    transform: translateY(0) scale(1);
+    opacity: 1;
   }
-  35% {
-    transform: translateX(3px);
-  }
-  70% {
-    transform: translateX(-2px);
+  50% {
+    transform: translateY(-1px) scale(1.04);
+    opacity: 0.88;
   }
 }
 
@@ -911,9 +895,9 @@ a {
     scroll-behavior: auto !important;
   }
 
-  .mascot-float,
-  .mascot-eye,
-  .mascot-eyes-think {
+  .mascot-lg,
+  .mascot-md,
+  .mascot-sm {
     animation: none !important;
   }
 }
