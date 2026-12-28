@@ -13,27 +13,18 @@
 
   var ICONS = {
     themeDark:
-      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14.3A8.5 8.5 0 0 1 9.7 3 7 7 0 1 0 21 14.3z"/></svg>',
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 14.4A7.8 7.8 0 0 1 9.6 3.8 8.2 8.2 0 1 0 20.2 14.4z"/></svg>',
     themeLight:
-      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5a1 1 0 0 1 1 1V7a1 1 0 1 1-2 0V5.5a1 1 0 0 1 1-1zm0 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm7.5-4.5a1 1 0 0 1-1 1H17a1 1 0 1 1 0-2h1.5a1 1 0 0 1 1 1zM12 17a1 1 0 0 1 1 1v1.5a1 1 0 1 1-2 0V18a1 1 0 0 1 1-1zM6 12a1 1 0 0 1-1 1H3.5a1 1 0 1 1 0-2H5a1 1 0 0 1 1 1zm11.07-5.66a1 1 0 0 1 0 1.41l-1.06 1.06a1 1 0 1 1-1.41-1.41l1.06-1.06a1 1 0 0 1 1.41 0zM8.4 15.6a1 1 0 0 1 0 1.41L7.34 18.07a1 1 0 1 1-1.41-1.41L7 15.6a1 1 0 0 1 1.4 0zm8.67 1.06a1 1 0 0 1-1.41 0L14.6 15.6a1 1 0 1 1 1.41-1.41l1.06 1.06a1 1 0 0 1 0 1.41zM8.4 8.4A1 1 0 0 1 7 8.4L5.93 7.34A1 1 0 0 1 7.34 5.93L8.4 7a1 1 0 0 1 0 1.4z"/></svg>',
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.4"/><path d="M12 3.2v1.7M12 19.1v1.7M4.9 4.9l1.2 1.2M17.9 17.9l1.2 1.2M3.2 12h1.7M19.1 12h1.7M4.9 19.1l1.2-1.2M17.9 6.1l1.2-1.2"/></svg>',
     refresh:
-      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.65 6.35A8 8 0 1 0 19.73 14h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>',
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.2-5.5"/><path d="M20 4.8V9h-4.2"/></svg>',
     back:
-      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>',
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>',
     send:
-      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.4 20.6 21 12 3.4 3.4 3 10.2 15 12 3 13.8z"/></svg>'
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18.5V6.2"/><path d="M6.8 11.2 12 6l5.2 5.2"/></svg>',
+    logout:
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5.5H7.2A1.7 1.7 0 0 0 5.5 7.2v9.6A1.7 1.7 0 0 0 7.2 18.5H10"/><path d="M13.2 12H20"/><path d="M17.2 8.8 20.4 12l-3.2 3.2"/></svg>'
   };
-
-  var AVATAR_COLORS = [
-    "#e17076",
-    "#faa774",
-    "#a695e7",
-    "#7bc862",
-    "#6ec9cb",
-    "#65aadd",
-    "#ee7aae",
-    "#e5ca77"
-  ];
 
   var state = {
     token: "",
@@ -208,20 +199,6 @@
     };
   }
 
-  function hashString(value) {
-    var hash = 0;
-    var str = String(value || "");
-    for (var i = 0; i < str.length; i += 1) {
-      hash = (hash << 5) - hash + str.charCodeAt(i);
-      hash |= 0;
-    }
-    return Math.abs(hash);
-  }
-
-  function avatarColor(name) {
-    return AVATAR_COLORS[hashString(name) % AVATAR_COLORS.length];
-  }
-
   function avatarLetter(name) {
     var trimmed = String(name || "").trim();
     return trimmed ? trimmed.charAt(0).toUpperCase() : "?";
@@ -286,7 +263,7 @@
     document.documentElement.setAttribute("data-theme", next);
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute("content", next === "light" ? "#ffffff" : "#0e1621");
+      meta.setAttribute("content", next === "light" ? "#ffffff" : "#0b0b0d");
     }
     var icon = next === "light" ? ICONS.themeDark : ICONS.themeLight;
     els.themeBtn.innerHTML = icon;
@@ -385,12 +362,26 @@
     localStorage.clear();
   }
 
+  function systemTheme() {
+    try {
+      return window.matchMedia("(prefers-color-scheme: dark)").matches
+        ? "dark"
+        : "light";
+    } catch (err) {
+      return "light";
+    }
+  }
+
   function readStoredTheme() {
     try {
-      return localStorage.getItem(STORAGE_THEME) || "dark";
+      var stored = localStorage.getItem(STORAGE_THEME);
+      if (stored === "light" || stored === "dark") {
+        return stored;
+      }
     } catch (err) {
-      return "dark";
+      /* ignore private mode */
     }
+    return systemTheme();
   }
 
   function stopPolling() {
@@ -419,7 +410,6 @@
 
   function paintAvatar(node, name) {
     node.textContent = avatarLetter(name);
-    node.style.background = avatarColor(name);
   }
 
   function filteredIssues() {
@@ -879,7 +869,7 @@
   function logout() {
     hideConfirm();
     clearSession();
-    applyTheme("dark", false);
+    applyTheme(systemTheme(), false);
     showLogin();
   }
 
@@ -943,6 +933,21 @@
         hideConfirm();
       }
     });
+    try {
+      window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () {
+        var stored = null;
+        try {
+          stored = localStorage.getItem(STORAGE_THEME);
+        } catch (err) {
+          stored = null;
+        }
+        if (stored !== "light" && stored !== "dark") {
+          applyTheme(systemTheme(), false);
+        }
+      });
+    } catch (err) {
+      /* ignore older browsers */
+    }
   }
 
   function initIcons() {
@@ -950,6 +955,7 @@
     els.refreshBtnChat.innerHTML = ICONS.refresh;
     els.backBtn.innerHTML = ICONS.back;
     els.sendBtn.innerHTML = ICONS.send;
+    els.logoutBtn.innerHTML = ICONS.logout;
   }
 
   function init() {
