@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#1b2838">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Календарь">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="description" content="Новогодний календарь для подписчиков блога «СТРОИТЕЛЬ ЛЮБИТЕЛЬ»: восемь окошек строящегося дома-бани, 1–8 января 2027.">
+  <title>Новогодний календарь — СТРОИТЕЛЬ ЛЮБИТЕЛЬ</title>
+  <link rel="canonical" href="https://grokbotall.github.io/advent/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:site_name" content="СТРОИТЕЛЬ ЛЮБИТЕЛЬ | БЛОГ">
+  <meta property="og:title" content="Новогодний календарь — СТРОИТЕЛЬ ЛЮБИТЕЛЬ">
+  <meta property="og:description" content="Восемь окошек строящегося дома-бани. Подарки для подписчиков, 1–8 января 2027.">
+  <meta property="og:url" content="https://grokbotall.github.io/advent/">
+  <meta property="og:image" content="https://grokbotall.github.io/advent/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Зимний каркасный дом-баня с гирляндой и восемью окошками календаря">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Новогодний календарь — СТРОИТЕЛЬ ЛЮБИТЕЛЬ">
+  <meta name="twitter:description" content="Восемь окошек строящегося дома-бани. Подарки для подписчиков, 1–8 января 2027.">
+  <meta name="twitter:image" content="https://grokbotall.github.io/advent/og.png">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="config.js"></script>
+  <script>
+    (function () {
+      try {
+        var href = String(location.href || "");
+        var mini =
+          /(?:^|[?#&])(tgWebAppData|tgWebAppPlatform|tgWebAppVersion|WebAppData|WebAppPlatform|WebAppVersion)=/.test(href) ||
+          (window.Telegram && window.Telegram.WebApp) ||
+          (window.WebApp && typeof window.WebApp === "object");
+        if (mini) {
+          document.documentElement.classList.add("is-miniapp");
+        }
+        if (/(?:^|[?&])preview=1(?:&|$)/.test(String(location.search || ""))) {
+          document.documentElement.classList.add("is-preview");
+        }
+      } catch (err) {}
+    })();
+  </script>
+</head>
+<body>
+  <div class="snow" aria-hidden="true" id="snow"></div>
+
+  <div class="page">
+    <header class="hero">
+      <p class="eyebrow">СТРОИТЕЛЬ ЛЮБИТЕЛЬ | БЛОГ</p>
+      <h1>Новогодний календарь</h1>
+      <p class="lead">Каркасный дом-баня в Ярославле. Восемь окошек — с 1 по 8 января 2027.</p>
+      <p id="preview-banner" class="preview-banner" hidden>Предпросмотр: все окошки открыты</p>
+    </header>
+
+    <section class="scene-wrap" aria-label="Дом-баня с окошками календаря">
+      <div class="scene" id="scene">
+        <svg class="house-art" viewBox="0 0 390 500" role="img" aria-labelledby="house-title house-desc">
+          <title id="house-title">Строящийся каркасный дом-баня зимой</title>
+          <desc id="house-desc">Зимняя стройка: снег, гирлянда, леса и каркас. На фасаде восемь окошек календаря.</desc>
+          <defs>
+            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#152033"/>
+              <stop offset="42%" stop-color="#24364c"/>
+              <stop offset="78%" stop-color="#3d4a58"/>
+              <stop offset="100%" stop-color="#6a5848"/>
+            </linearGradient>
+            <linearGradient id="horizon" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#c9844a" stop-opacity="0"/>
+              <stop offset="100%" stop-color="#d4925a" stop-opacity="0.38"/>
+            </linearGradient>
+            <linearGradient id="snowGround" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#e8eef4"/>
+              <stop offset="100%" stop-color="#c9d5e0"/>
+            </linearGradient>
+            <linearGradient id="timber" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#c4a06a"/>
+              <stop offset="50%" stop-color="#d4b483"/>
+              <stop offset="100%" stop-color="#b08958"/>
+            </linearGradient>
+            <linearGradient id="timberDark" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#8d6840"/>
+              <stop offset="100%" stop-color="#6d4e2e"/>
+            </linearGradient>
+            <linearGradient id="osb" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#c9a36a"/>
+              <stop offset="100%" stop-color="#a67c45"/>
+            </linearGradient>
+            <linearGradient id="scaffold" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#8a9098"/>
+              <stop offset="100%" stop-color="#5c636c"/>
+            </linearGradient>
+            <radialGradient id="moonGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#f4e6c4" stop-opacity="0.95"/>
+              <stop offset="70%" stop-color="#e8d3a0" stop-opacity="0.35"/>
+              <stop offset="100%" stop-color="#e8d3a0" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="lamp" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ffe7a8"/>
+              <stop offset="55%" stop-color="#f0b24a"/>
+              <stop offset="100%" stop-color="#f0b24a" stop-opacity="0"/>
+            </radialGradient>
+            <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="1.2"/>
+            </filter>
+          </defs>
+
+          <rect width="390" height="500" fill="url(#sky)"/>
+          <rect y="250" width="390" height="160" fill="url(#horizon)"/>
+
+          <g fill="#f4efe4" opacity="0.7">
+            <circle cx="38" cy="42" r="1.1"/>
+            <circle cx="92" cy="28" r="0.8"/>
+            <circle cx="148" cy="54" r="1"/>
+            <circle cx="210" cy="22" r="0.7"/>
+            <circle cx="268" cy="46" r="1.1"/>
+            <circle cx="332" cy="30" r="0.8"/>
+            <circle cx="356" cy="68" r="0.9"/>
+            <circle cx="64" cy="78" r="0.7"/>
+          </g>
+
+          <circle cx="318" cy="78" r="46" fill="url(#moonGlow)"/>
+          <circle cx="318" cy="78" r="18" fill="#f3e6c0"/>
+          <circle cx="312" cy="74" r="4" fill="#e4d2a4" opacity="0.55"/>
+
+          <path d="M0 318c38-18 72-10 108-22 34-12 58-8 92 4 40 14 78 6 118-8 28-10 50-8 72 2v86H0z" fill="#2a3a48" opacity="0.55"/>
+          <path d="M0 348c46-16 86-8 124-18 40-10 70-4 108 8 42 14 86 4 158-10v92H0z" fill="#314454"/>
+
+          <g fill="#1c2a28">
+            <path d="M18 352 34 292l16 60z"/>
+            <path d="M28 352 42 308l14 44z"/>
+            <path d="M338 356 356 286l18 70z"/>
+            <path d="M348 356 364 304l16 52z"/>
+          </g>
+          <g fill="#e8eef4" opacity="0.85">
+            <ellipse cx="34" cy="300" rx="10" ry="4"/>
+            <ellipse cx="356" cy="296" rx="12" ry="4"/>
+          </g>
+
+          <ellipse cx="196" cy="456" rx="210" ry="58" fill="url(#snowGround)"/>
+          <path d="M0 430c40 10 80 6 120 0 50-8 90-4 140 4 44 8 86 6 130-2v68H0z" fill="#dce6ee"/>
+
+          <g>
+            <rect x="18" y="392" width="54" height="8" rx="1.5" fill="#b08958"/>
+            <rect x="22" y="400" width="50" height="7" rx="1.5" fill="#c4a06a"/>
+            <rect x="16" y="407" width="58" height="8" rx="1.5" fill="#a67c45"/>
+            <rect x="24" y="415" width="46" height="7" rx="1.5" fill="#d4b483"/>
+            <ellipse cx="46" cy="392" rx="30" ry="5" fill="#eef3f7"/>
+          </g>
+
+          <g stroke="url(#scaffold)" stroke-width="3.2" fill="none" stroke-linecap="round">
+            <path d="M28 404V168"/>
+            <path d="M52 404V176"/>
+            <path d="M28 188h24"/>
+            <path d="M28 248h24"/>
+            <path d="M28 312h24"/>
+            <path d="M28 372h24"/>
+            <path d="M28 188 52 248"/>
+            <path d="M52 188 28 248"/>
+            <path d="M28 248 52 312"/>
+            <path d="M52 248 28 312"/>
+          </g>
+          <g fill="#9aa1a8">
+            <rect x="24" y="184" width="32" height="5" rx="1"/>
+            <rect x="24" y="244" width="32" height="5" rx="1"/>
+            <rect x="24" y="308" width="32" height="5" rx="1"/>
+            <rect x="24" y="368" width="32" height="5" rx="1"/>
+          </g>
+          <g fill="#e8eef4">
+            <ellipse cx="40" cy="184" rx="18" ry="3.2"/>
+            <ellipse cx="40" cy="244" rx="18" ry="3.2"/>
+          </g>
+
+          <g stroke="url(#scaffold)" stroke-width="3.2" fill="none" stroke-linecap="round">
+            <path d="M338 404V176"/>
+            <path d="M362 404V168"/>
+            <path d="M338 196h24"/>
+            <path d="M338 258h24"/>
+            <path d="M338 322h24"/>
+            <path d="M338 196 362 258"/>
+            <path d="M362 196 338 258"/>
+          </g>
+          <g fill="#9aa1a8">
+            <rect x="334" y="192" width="32" height="5" rx="1"/>
+            <rect x="334" y="254" width="32" height="5" rx="1"/>
+            <rect x="334" y="318" width="32" height="5" rx="1"/>
+          </g>
+          <ellipse cx="350" cy="192" rx="18" ry="3.2" fill="#e8eef4"/>
+
+          <polygon points="78,168 196,78 314,168" fill="#7a5632"/>
+          <polygon points="86,168 196,88 306,168" fill="#8d6840"/>
+          <g stroke="#c4a06a" stroke-width="3.4" fill="none">
+            <path d="M196 86 92 168"/>
+            <path d="M196 86 300 168"/>
+            <path d="M196 86v82"/>
+            <path d="M128 128h136"/>
+            <path d="M112 148h168"/>
+            <path d="M148 108 128 168"/>
+            <path d="M244 108 262 168"/>
+          </g>
+          <path d="M78 168c28-8 52-18 78-34 18 20 40 32 70 40 28-10 52-24 70-40 22 16 42 26 70 34" fill="none" stroke="#eef3f7" stroke-width="7" stroke-linecap="round"/>
+          <ellipse cx="196" cy="80" rx="22" ry="6" fill="#f4f7fa"/>
+
+          <rect x="86" y="166" width="218" height="14" rx="2" fill="url(#timberDark)"/>
+          <rect x="86" y="392" width="218" height="16" rx="2" fill="#6d4e2e"/>
+          <rect x="90" y="180" width="210" height="212" fill="#3a2a1c"/>
+
+          <g fill="url(#osb)" opacity="0.92">
+            <rect x="92" y="338" width="70" height="52"/>
+            <rect x="228" y="338" width="62" height="52"/>
+          </g>
+          <g stroke="#8d6840" stroke-width="0.8" opacity="0.45">
+            <path d="M100 348h52M100 360h52M100 372h52"/>
+            <path d="M236 348h46M236 360h46M236 372h46"/>
+          </g>
+
+          <g fill="url(#timber)">
+            <rect x="90" y="180" width="8" height="212"/>
+            <rect x="122" y="180" width="7" height="212"/>
+            <rect x="154" y="180" width="7" height="212"/>
+            <rect x="186" y="180" width="8" height="212"/>
+            <rect x="218" y="180" width="7" height="212"/>
+            <rect x="250" y="180" width="7" height="212"/>
+            <rect x="282" y="180" width="8" height="212"/>
+          </g>
+          <rect x="90" y="248" width="200" height="7" fill="#c4a06a"/>
+          <rect x="90" y="328" width="200" height="7" fill="#b08958"/>
+
+          <rect x="292" y="118" width="16" height="62" rx="2" fill="#6a5344"/>
+          <rect x="289" y="114" width="22" height="8" rx="1.5" fill="#8a9098"/>
+          <ellipse cx="300" cy="112" rx="10" ry="4" fill="#d5dde4" opacity="0.7"/>
+
+          <g class="garland">
+            <path d="M92 176c18 10 36 10 54 0 18 10 36 10 54 0 18 10 36 10 54 0 18 10 36 10 44 2" fill="none" stroke="#3d5a3a" stroke-width="2.2"/>
+            <circle cx="108" cy="182" r="3.4" fill="#f0b24a"/>
+            <circle cx="136" cy="184" r="3.4" fill="#e8d48a"/>
+            <circle cx="164" cy="182" r="3.4" fill="#d4654a"/>
+            <circle cx="192" cy="184" r="3.4" fill="#f0b24a"/>
+            <circle cx="220" cy="182" r="3.4" fill="#e8d48a"/>
+            <circle cx="248" cy="184" r="3.4" fill="#d4654a"/>
+            <circle cx="276" cy="182" r="3.4" fill="#f0b24a"/>
+            <circle cx="108" cy="182" r="8" fill="url(#lamp)" opacity="0.55"/>
+            <circle cx="164" cy="182" r="8" fill="url(#lamp)" opacity="0.45"/>
+            <circle cx="220" cy="182" r="8" fill="url(#lamp)" opacity="0.5"/>
+            <circle cx="276" cy="182" r="8" fill="url(#lamp)" opacity="0.45"/>
+          </g>
+
+          <g fill="#1a140e">
+            <rect class="hole" data-day="1" x="102" y="198" width="42" height="52" rx="3"/>
+            <rect class="hole" data-day="2" x="152" y="198" width="42" height="52" rx="3"/>
+            <rect class="hole" data-day="3" x="202" y="198" width="42" height="52" rx="3"/>
+            <rect class="hole" data-day="4" x="252" y="198" width="42" height="52" rx="3"/>
+            <rect class="hole" data-day="5" x="102" y="266" width="42" height="52" rx="3"/>
+            <rect class="hole" data-day="6" x="152" y="266" width="42" height="52" rx="3"/>
+            <rect class="hole" data-day="7" x="202" y="266" width="42" height="52" rx="3"/>
+            <rect class="hole" data-day="8" x="252" y="266" width="42" height="52" rx="3"/>
+          </g>
+          <g fill="none" stroke="#8d6840" stroke-width="3">
+            <rect x="100" y="196" width="46" height="56" rx="3"/>
+            <rect x="150" y="196" width="46" height="56" rx="3"/>
+            <rect x="200" y="196" width="46" height="56" rx="3"/>
+            <rect x="250" y="196" width="46" height="56" rx="3"/>
+            <rect x="100" y="264" width="46" height="56" rx="3"/>
+            <rect x="150" y="264" width="46" height="56" rx="3"/>
+            <rect x="200" y="264" width="46" height="56" rx="3"/>
+            <rect x="250" y="264" width="46" height="56" rx="3"/>
+          </g>
+
+          <rect x="168" y="348" width="54" height="44" rx="2" fill="#2a1e14"/>
+          <rect x="166" y="346" width="58" height="48" rx="2" fill="none" stroke="#8d6840" stroke-width="3"/>
+          <path d="M176 392v-28h38v28" fill="#3a2a1c"/>
+
+          <g fill="#e8eef4">
+            <ellipse cx="196" cy="404" rx="120" ry="8"/>
+            <ellipse cx="70" cy="418" rx="36" ry="7"/>
+            <ellipse cx="330" cy="416" rx="34" ry="7"/>
+          </g>
+        </svg>
+        <div class="windows" id="windows"></div>
+      </div>
+      <p id="lock-hint" class="lock-hint">Окошки открываются в полночь по Москве</p>
+    </section>
+
+    <section class="panel" aria-labelledby="how-title">
+      <h2 id="how-title">Как забрать подарок</h2>
+      <ol class="steps">
+        <li>
+          <span class="step-num">1</span>
+          <div>
+            <strong>Откройте окошко</strong>
+            <p>В 00:00 по Москве своего дня ставня открывается и больше не закрывается.</p>
+          </div>
+        </li>
+        <li>
+          <span class="step-num">2</span>
+          <div>
+            <strong>Нажмите «Забрать»</strong>
+            <p>Кнопка ведёт в бота с номером дня. Файлы на сайте не хранятся.</p>
+          </div>
+        </li>
+        <li>
+          <span class="step-num">3</span>
+          <div>
+            <strong>Бот проверит подписку</strong>
+            <p>Если вы подписаны на канал, бот пришлёт файл подарка в чат.</p>
+          </div>
+        </li>
+      </ol>
+      <p id="claimed-count" class="claimed-count">Забрано 0 из 8</p>
+    </section>
+
+    <section class="panel" aria-labelledby="faq-title">
+      <h2 id="faq-title">Коротко о календаре</h2>
+      <div class="faq">
+        <details>
+          <summary>Когда открывается окошко?</summary>
+          <p>В полночь по Москве в день, который написан на ставне. После этого окошко остаётся открытым.</p>
+        </details>
+        <details>
+          <summary>Где лежит файл подарка?</summary>
+          <p>На этой странице файлов нет. Их присылает бот после проверки подписки на канал.</p>
+        </details>
+        <details>
+          <summary>Можно открыть пропущенный день позже?</summary>
+          <p>Да. Если окошко уже открылось, его можно нажать в любой следующий день календаря.</p>
+        </details>
+        <details>
+          <summary>Почему кнопка пишет «скоро»?</summary>
+          <p>Имя бота ещё не указано в настройках страницы. Когда бот будет готов, кнопка станет ссылкой.</p>
+        </details>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <p class="footer-brand">СТРОИТЕЛЬ ЛЮБИТЕЛЬ | БЛОГ</p>
+      <p class="footer-note">Строительство каркасного дома-бани своими руками · Ярославль</p>
+      <div class="footer-links">
+        <a href="https://t.me/Stroitel_Lyubitel" target="_blank" rel="noopener noreferrer">Telegram @Stroitel_Lyubitel</a>
+        <a href="https://max.ru/channel_Stroitel_Lyubitel" target="_blank" rel="noopener noreferrer">Канал в MAX</a>
+      </div>
+      <div id="legal" class="legal"></div>
+    </footer>
+  </div>
+
+  <div id="gift-modal" class="modal" hidden>
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="gift-title">
+      <p class="modal-kicker" id="gift-day"></p>
+      <h2 id="gift-title"></h2>
+      <p id="gift-desc" class="modal-desc"></p>
+      <div class="modal-actions">
+        <a id="gift-tg" class="btn btn-primary" href="#" hidden>Забрать в Telegram</a>
+        <button id="gift-tg-soon" class="btn btn-soon" type="button" hidden>скоро</button>
+        <a id="gift-max" class="btn btn-max" href="#" hidden>Забрать в MAX</a>
+        <button id="gift-max-soon" class="btn btn-soon" type="button" hidden>скоро</button>
+      </div>
+      <button id="gift-close" class="btn btn-ghost" type="button">Закрыть</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
