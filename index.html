@@ -79,7 +79,7 @@
               required
             >
           </label>
-          <p class="login-note">Токен хранится только локально в памяти этого браузера и никуда не передаётся, кроме GitHub API.</p>
+          <p class="login-note">Токен хранится только локально в памяти этого браузера и никуда не передаётся, кроме GitHub API. Для чатов нужны права Issues: чтение и запись. Для файлов и фото — ещё Contents: чтение и запись у закрытого репозитория переписки.</p>
           <p id="login-error" class="login-error" role="alert" hidden></p>
           <button id="login-btn" class="btn btn-primary btn-block" type="submit">Войти</button>
         </form>
@@ -160,7 +160,17 @@
           <p id="chat-error" class="chat-error" role="alert" hidden></p>
 
           <form id="composer" class="composer">
+            <div id="attach-preview" class="attach-preview" hidden>
+              <img id="attach-thumb" class="attach-thumb" alt="" hidden>
+              <div class="attach-preview-meta">
+                <span id="attach-name" class="attach-name"></span>
+                <span id="attach-size" class="attach-size"></span>
+              </div>
+              <button id="attach-clear" class="icon-btn attach-clear" type="button" aria-label="Убрать вложение" title="Убрать вложение"></button>
+            </div>
             <div class="composer-pill">
+              <input id="attach-input" class="attach-input" type="file" hidden>
+              <button id="attach-btn" class="attach-btn" type="button" aria-label="Прикрепить файл или фото" title="Прикрепить файл или фото"></button>
               <label class="visually-hidden" for="composer-input">Сообщение</label>
               <textarea
                 id="composer-input"
