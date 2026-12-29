@@ -17,6 +17,12 @@
   var MAX_IMAGE_SOURCE_BYTES = 30 * 1024 * 1024;
   var IMAGE_MAX_EDGE = 1920;
   var avatarSeq = 0;
+  var PRIMARY_ASSISTANT_ID = "69c7a229-a46e-4180-bdc4-f4790a466529";
+  var PRIMARY_BADGE_SVG =
+    '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+    '<circle cx="12" cy="12" r="9.1" fill="#FF6A00" stroke="#FFFFFF" stroke-width="2.6"/>' +
+    '<path fill="#FFFFFF" d="M12 5.35 13.78 9.62 18.4 10.02 14.9 13.02 15.96 17.55 12 15.12 8.04 17.55 9.1 13.02 5.6 10.02 10.22 9.62Z"/>' +
+    "</svg>";
 
   var ASSISTANTS = {
     "66ad0ef0-7d3e-4734-9934-056153933fe1": { shape: "square", color: "black" },
@@ -32,7 +38,7 @@
     "aaeab234-a814-47bb-93fa-7c1d2635c0a2": { shape: "star", color: "gray" },
     "fd49439d-54d3-4354-b399-751098e6464e": { shape: "wedge", color: "blue" },
     "72d80bbd-8215-4377-8119-aae378c6c4a2": { shape: "pebble", color: "blueDeep", eyeTilt: 8 },
-    "69c7a229-a46e-4180-bdc4-f4790a466529": { shape: "blob", color: "black" }
+    "69c7a229-a46e-4180-bdc4-f4790a466529": { shape: "circle", color: "black" }
   };
 
   var TITLE_TO_ID = {
@@ -578,15 +584,38 @@
     return match ? match[1].toLowerCase() : "";
   }
 
-  function resolveAssistant(issue) {
+  function assistantIdForIssue(issue) {
     var source = issue || {};
     var id = extractAgentId(source.body);
     if (!id) {
-      id = TITLE_TO_ID[String(source.title || "").trim().toLowerCase()] || "";
+      id = TITLE_TO_ID[String(source.title || source.name || "").trim().toLowerCase()] || "";
     }
+    return id;
+  }
+
+  function isPrimaryAssistant(issue) {
+    return assistantIdForIssue(issue) === PRIMARY_ASSISTANT_ID;
+  }
+
+  function pinPrimaryFirst(list) {
+    var pinned = [];
+    var rest = [];
+    (list || []).forEach(function (issue) {
+      if (isPrimaryAssistant(issue)) {
+        pinned.push(issue);
+      } else {
+        rest.push(issue);
+      }
+    });
+    return pinned.concat(rest);
+  }
+
+  function resolveAssistant(issue) {
+    var id = assistantIdForIssue(issue);
     if (id && ASSISTANTS[id]) {
       return ASSISTANTS[id];
     }
+    var source = issue || {};
     var name = String(source.title || source.name || "assistant");
     return {
       shape: "circle",
@@ -1216,8 +1245,18 @@
   }
 
   function paintAvatar(node, issue) {
+    var primary = isPrimaryAssistant(issue);
     node.textContent = "";
+    node.classList.toggle("avatar-primary", primary);
     node.innerHTML = renderAvatarSvg(resolveAssistant(issue));
+    if (!primary) {
+      return;
+    }
+    var badge = document.createElement("span");
+    badge.className = "avatar-primary-badge";
+    badge.setAttribute("aria-hidden", "true");
+    badge.innerHTML = PRIMARY_BADGE_SVG;
+    node.appendChild(badge);
   }
 
   function paintWaitingAvatar() {
@@ -1241,14 +1280,15 @@
 
   function filteredIssues() {
     var q = isMobileChatRail() ? "" : state.filter.trim().toLowerCase();
-    if (!q) {
-      return state.issues;
+    var items = state.issues;
+    if (q) {
+      items = state.issues.filter(function (issue) {
+        var title = String(issue.title || "").toLowerCase();
+        var preview = firstVisibleLine(issue.body).toLowerCase();
+        return title.indexOf(q) !== -1 || preview.indexOf(q) !== -1;
+      });
     }
-    return state.issues.filter(function (issue) {
-      var title = String(issue.title || "").toLowerCase();
-      var preview = firstVisibleLine(issue.body).toLowerCase();
-      return title.indexOf(q) !== -1 || preview.indexOf(q) !== -1;
-    });
+    return pinPrimaryFirst(items);
   }
 
   function renderChatList() {
