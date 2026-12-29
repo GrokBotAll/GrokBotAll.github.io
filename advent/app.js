@@ -2,6 +2,9 @@
   "use strict";
 
   var STORAGE_KEY = "advent.claimed.v1";
+  var OPENED_KEY = "advent.opened.v1";
+  var SOUND_KEY = "advent.sound.v1";
+  var audioCtx = null;
   var MONTHS = [
     "января",
     "февраля",
@@ -58,6 +61,7 @@
     els.giftMaxSoon = $("gift-max-soon");
     els.giftClose = $("gift-close");
     els.snow = $("snow");
+    els.soundToggle = $("sound-toggle");
   }
 
   function config() {
@@ -228,6 +232,202 @@
     els.claimedCount.textContent = "Забрано " + n + " из 8";
   }
 
+  function readOpened() {
+    try {
+      var raw = localStorage.getItem(OPENED_KEY);
+      var parsed = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(parsed)) {
+        return [];
+      }
+      return parsed
+        .map(function (item) {
+          return Number(item);
+        })
+        .filter(function (day) {
+          return day >= 1 && day <= 8;
+        });
+    } catch (err) {
+      return [];
+    }
+  }
+
+  function wasOpened(day) {
+    return readOpened().indexOf(day) !== -1;
+  }
+
+  function markOpened(day) {
+    var days = readOpened();
+    if (days.indexOf(day) === -1) {
+      days.push(day);
+      days.sort(function (a, b) {
+        return a - b;
+      });
+      try {
+        localStorage.setItem(OPENED_KEY, JSON.stringify(days));
+      } catch (err) {
+        /* ignore quota / private mode */
+      }
+    }
+  }
+
+  function prefersReducedMotion() {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  function buzz(pattern) {
+    try {
+      if (typeof navigator.vibrate === "function") {
+        navigator.vibrate(pattern);
+      }
+    } catch (err) {
+      /* ignore unsupported vibration */
+    }
+  }
+
+  function soundEnabled() {
+    try {
+      var raw = localStorage.getItem(SOUND_KEY);
+      return raw !== "0";
+    } catch (err) {
+      return true;
+    }
+  }
+
+  function setSoundEnabled(on) {
+    try {
+      localStorage.setItem(SOUND_KEY, on ? "1" : "0");
+    } catch (err) {
+      /* ignore quota / private mode */
+    }
+    syncSoundButton();
+  }
+
+  function syncSoundButton() {
+    if (!els.soundToggle) {
+      return;
+    }
+    var on = soundEnabled();
+    els.soundToggle.textContent = on ? "🔊" : "🔇";
+    els.soundToggle.setAttribute("aria-pressed", on ? "true" : "false");
+    els.soundToggle.setAttribute("aria-label", on ? "Выключить звук" : "Включить звук");
+  }
+
+  function unlockAudio() {
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) {
+      return null;
+    }
+    if (!audioCtx) {
+      audioCtx = new Ctx();
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+    return audioCtx;
+  }
+
+  function playChime() {
+    if (!soundEnabled()) {
+      return;
+    }
+    var ctx = unlockAudio();
+    if (!ctx) {
+      return;
+    }
+    var now = ctx.currentTime;
+    var notes = [784, 988, 1174.7];
+    notes.forEach(function (freq, index) {
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      var start = now + index * 0.14;
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.038, start + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.52);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.56);
+    });
+  }
+
+  function playKnock() {
+    if (!soundEnabled()) {
+      return;
+    }
+    var ctx = unlockAudio();
+    if (!ctx) {
+      return;
+    }
+    var now = ctx.currentTime;
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(148, now);
+    osc.frequency.exponentialRampToValueAtTime(68, now + 0.11);
+    gain.gain.setValueAtTime(0.07, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.15);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.16);
+
+    var length = Math.floor(ctx.sampleRate * 0.07);
+    var buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+    var data = buffer.getChannelData(0);
+    for (var i = 0; i < length; i += 1) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 2.4);
+    }
+    var noise = ctx.createBufferSource();
+    var filter = ctx.createBiquadFilter();
+    var noiseGain = ctx.createGain();
+    noise.buffer = buffer;
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(380, now);
+    noiseGain.gain.setValueAtTime(0.045, now);
+    noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.07);
+    noise.connect(filter);
+    filter.connect(noiseGain);
+    noiseGain.connect(ctx.destination);
+    noise.start(now);
+  }
+
+  function burstSparks(button) {
+    if (prefersReducedMotion()) {
+      return;
+    }
+    var burst = document.createElement("span");
+    burst.className = "spark-burst";
+    burst.setAttribute("aria-hidden", "true");
+    var spots = [
+      [-22, -24],
+      [20, -26],
+      [-28, -8],
+      [26, -10],
+      [-14, -32],
+      [12, -34],
+      [-24, 12],
+      [22, 14],
+      [0, -38],
+      [6, 18]
+    ];
+    spots.forEach(function (spot, index) {
+      var spark = document.createElement("span");
+      spark.className = index % 3 === 0 ? "spark spark-snow" : "spark";
+      spark.style.setProperty("--dx", spot[0] + "px");
+      spark.style.setProperty("--dy", spot[1] + "px");
+      spark.style.animationDelay = index * 0.02 + "s";
+      burst.appendChild(spark);
+    });
+    button.appendChild(burst);
+    setTimeout(function () {
+      if (burst.parentNode) {
+        burst.parentNode.removeChild(burst);
+      }
+    }, 860);
+  }
+
   function lockSvg() {
     return (
       '<svg class="lock" viewBox="0 0 16 16" aria-hidden="true">' +
@@ -268,9 +468,14 @@
     els.windows.textContent = "";
     SLOTS.forEach(function (slot) {
       var open = isDayOpen(slot.day);
+      var revealed = open && wasOpened(slot.day);
       var btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "window " + (open ? "is-available" : "is-locked") + (slot.day === 3 || slot.day === 4 ? " window-roof" : "");
+      btn.className =
+        "window " +
+        (open ? "is-available" : "is-locked") +
+        (revealed ? " is-open is-settled" : "") +
+        (slot.day === 3 || slot.day === 4 ? " window-roof" : "");
       btn.setAttribute("data-day", String(slot.day));
       btn.setAttribute(
         "aria-label",
@@ -320,14 +525,40 @@
   }
 
   function onWindowClick(day, button) {
-    if (!isDayOpen(day)) {
-      showHint("Окошко " + day + " откроется " + formatOpenDate(day));
+    if (button.classList.contains("is-opening") || button.classList.contains("is-denied")) {
       return;
     }
+
+    if (!isDayOpen(day)) {
+      button.classList.add("is-denied");
+      buzz([12, 36, 12]);
+      playKnock();
+      var denyDelay = prefersReducedMotion() ? 80 : 460;
+      setTimeout(function () {
+        button.classList.remove("is-denied");
+        showHint("Откроется " + formatOpenDate(day));
+      }, denyDelay);
+      return;
+    }
+
     showHint(defaultHint());
-    button.classList.add("is-open");
-    var delay = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 420;
+    if (button.classList.contains("is-open") || wasOpened(day)) {
+      button.classList.add("is-open", "is-settled");
+      buzz(10);
+      playChime();
+      openGift(day);
+      return;
+    }
+
+    button.classList.add("is-opening");
+    markOpened(day);
+    burstSparks(button);
+    buzz(16);
+    playChime();
+    var delay = prefersReducedMotion() ? 180 : 780;
     setTimeout(function () {
+      button.classList.remove("is-opening");
+      button.classList.add("is-open", "is-settled");
       openGift(day);
     }, delay);
   }
@@ -375,13 +606,22 @@
 
     els.modal.hidden = false;
     document.body.style.overflow = "hidden";
-    els.giftClose.focus();
+    requestAnimationFrame(function () {
+      els.modal.classList.add("is-shown");
+      els.giftClose.focus();
+    });
   }
 
   function closeGift() {
-    els.modal.hidden = true;
+    els.modal.classList.remove("is-shown");
     document.body.style.overflow = "";
     activeDay = 0;
+    var hideDelay = prefersReducedMotion() ? 0 : 320;
+    setTimeout(function () {
+      if (!els.modal.classList.contains("is-shown")) {
+        els.modal.hidden = true;
+      }
+    }, hideDelay);
     if (lastFocus && typeof lastFocus.focus === "function") {
       lastFocus.focus();
     }
@@ -642,6 +882,15 @@
   }
 
   function bindEvents() {
+    if (els.soundToggle) {
+      els.soundToggle.addEventListener("click", function () {
+        var next = !soundEnabled();
+        setSoundEnabled(next);
+        if (next) {
+          unlockAudio();
+        }
+      });
+    }
     els.giftClose.addEventListener("click", closeGift);
     els.modal.addEventListener("click", function (event) {
       if (event.target && event.target.hasAttribute("data-close-modal")) {
@@ -672,6 +921,7 @@
     }
     renderWindows();
     renderCount();
+    syncSoundButton();
     showHint("");
     bindEvents();
     bindLinks();
