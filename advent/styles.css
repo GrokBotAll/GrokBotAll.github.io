@@ -147,9 +147,9 @@ a {
 
 .scene {
   position: relative;
-  width: min(100%, 420px);
+  width: min(100%, 440px);
   margin: 0 auto;
-  aspect-ratio: 390 / 500;
+  aspect-ratio: 420 / 440;
   border-radius: 28px;
   overflow: hidden;
   box-shadow: var(--shadow);
@@ -538,7 +538,7 @@ html.is-miniapp .page {
   }
 
   .scene {
-    width: min(100%, 430px);
+    width: min(100%, 560px);
   }
 
   .steps {
@@ -566,7 +566,7 @@ html.is-miniapp .page {
 @media (min-width: 1100px) {
   .page {
     display: grid;
-    grid-template-columns: minmax(380px, 440px) 1fr;
+    grid-template-columns: minmax(460px, 560px) 1fr;
     grid-template-areas:
       "hero hero"
       "scene how"
