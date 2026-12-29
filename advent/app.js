@@ -1,0 +1,687 @@
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "advent.claimed.v1";
+  var MONTHS = [
+    "января",
+    "февраля",
+    "марта",
+    "апреля",
+    "мая",
+    "июня",
+    "июля",
+    "августа",
+    "сентября",
+    "октября",
+    "ноября",
+    "декабря"
+  ];
+  var SLOTS = [
+    { day: 1, x: 90, y: 216, w: 50, h: 50 },
+    { day: 2, x: 280, y: 216, w: 50, h: 50 },
+    { day: 3, x: 112, y: 126, w: 56, h: 52 },
+    { day: 4, x: 252, y: 126, w: 56, h: 52 },
+    { day: 5, x: 10, y: 348, w: 50, h: 50 },
+    { day: 6, x: 64, y: 348, w: 50, h: 50 },
+    { day: 7, x: 4, y: 190, w: 52, h: 50 },
+    { day: 8, x: 254, y: 368, w: 50, h: 50 }
+  ];
+  var VIEW_W = 420;
+  var VIEW_H = 460;
+  var BOT_RE = /^[A-Za-z0-9_]{3,64}$/;
+
+  var messengerKind = "";
+  var messengerApp = null;
+  var midnightTimer = null;
+  var hintTimer = null;
+  var activeDay = 0;
+  var lastFocus = null;
+
+  var els = {};
+
+  function $(id) {
+    return document.getElementById(id);
+  }
+
+  function cacheEls() {
+    els.windows = $("windows");
+    els.previewBanner = $("preview-banner");
+    els.lockHint = $("lock-hint");
+    els.claimedCount = $("claimed-count");
+    els.modal = $("gift-modal");
+    els.giftDay = $("gift-day");
+    els.giftTitle = $("gift-title");
+    els.giftDesc = $("gift-desc");
+    els.giftTg = $("gift-tg");
+    els.giftTgSoon = $("gift-tg-soon");
+    els.giftMax = $("gift-max");
+    els.giftMaxSoon = $("gift-max-soon");
+    els.giftClose = $("gift-close");
+    els.snow = $("snow");
+  }
+
+  function config() {
+    return window.ADVENT_CONFIG || {};
+  }
+
+  function gifts() {
+    var list = config().gifts;
+    return Array.isArray(list) ? list : [];
+  }
+
+  function giftByDay(day) {
+    var list = gifts();
+    for (var i = 0; i < list.length; i += 1) {
+      if (Number(list[i].day) === day) {
+        return list[i];
+      }
+    }
+    return {
+      day: day,
+      title: "Проект №" + day + " — скоро",
+      description: "Название и короткое описание подарка появятся здесь ближе к открытию окошка."
+    };
+  }
+
+  function isPreview() {
+    try {
+      return /(?:^|[?&])preview=1(?:&|$)/.test(String(location.search || ""));
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function cleanBotName(value) {
+    var name = String(value || "")
+      .trim()
+      .replace(/^@/, "")
+      .replace(/^https?:\/\/(t\.me|max\.ru)\//i, "")
+      .replace(/\/.*$/, "");
+    return BOT_RE.test(name) ? name : "";
+  }
+
+  function telegramBot() {
+    return cleanBotName(config().telegramBot);
+  }
+
+  function maxBot() {
+    return cleanBotName(config().maxBot);
+  }
+
+  function parseStartDate(value) {
+    var match = String(value || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!match) {
+      return { y: 2027, m: 1, d: 1 };
+    }
+    return {
+      y: Number(match[1]),
+      m: Number(match[2]),
+      d: Number(match[3])
+    };
+  }
+
+  function moscowParts(date) {
+    var fmt = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/Moscow",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23"
+    });
+    var parts = fmt.formatToParts(date || new Date());
+    var map = {};
+    for (var i = 0; i < parts.length; i += 1) {
+      map[parts[i].type] = parts[i].value;
+    }
+    return {
+      y: Number(map.year),
+      m: Number(map.month),
+      d: Number(map.day),
+      hh: Number(map.hour),
+      mm: Number(map.minute),
+      ss: Number(map.second)
+    };
+  }
+
+  function ymdNumber(parts) {
+    return parts.y * 10000 + parts.m * 100 + parts.d;
+  }
+
+  function addDays(start, offset) {
+    var utc = Date.UTC(start.y, start.m - 1, start.d + offset);
+    var date = new Date(utc);
+    return {
+      y: date.getUTCFullYear(),
+      m: date.getUTCMonth() + 1,
+      d: date.getUTCDate()
+    };
+  }
+
+  function openDateForDay(day) {
+    return addDays(parseStartDate(config().startDate), day - 1);
+  }
+
+  function formatOpenDate(day) {
+    var date = openDateForDay(day);
+    return date.d + " " + MONTHS[date.m - 1];
+  }
+
+  function isDayOpen(day) {
+    if (isPreview()) {
+      return true;
+    }
+    var today = moscowParts();
+    return ymdNumber(today) >= ymdNumber(openDateForDay(day));
+  }
+
+  function msUntilNextMoscowMidnight() {
+    var now = moscowParts();
+    var passed = ((now.hh * 60 + now.mm) * 60 + now.ss) * 1000;
+    var left = 24 * 60 * 60 * 1000 - passed + 400;
+    return Math.max(1000, left);
+  }
+
+  function readClaimed() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      var parsed = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(parsed)) {
+        return [];
+      }
+      return parsed
+        .map(function (item) {
+          return Number(item);
+        })
+        .filter(function (day) {
+          return day >= 1 && day <= 8;
+        });
+    } catch (err) {
+      return [];
+    }
+  }
+
+  function writeClaimed(days) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(days));
+    } catch (err) {
+      /* ignore quota / private mode */
+    }
+  }
+
+  function markClaimed(day) {
+    var days = readClaimed();
+    if (days.indexOf(day) === -1) {
+      days.push(day);
+      days.sort(function (a, b) {
+        return a - b;
+      });
+      writeClaimed(days);
+    }
+    renderCount();
+  }
+
+  function renderCount() {
+    var n = readClaimed().length;
+    els.claimedCount.textContent = "Забрано " + n + " из 8";
+  }
+
+  function lockSvg() {
+    return (
+      '<svg class="lock" viewBox="0 0 16 16" aria-hidden="true">' +
+      '<rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/>' +
+      '<path d="M5.1 7V5.2a2.9 2.9 0 0 1 5.8 0V7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>' +
+      "</svg>"
+    );
+  }
+
+  function nextLockedDay() {
+    for (var day = 1; day <= 8; day += 1) {
+      if (!isDayOpen(day)) {
+        return day;
+      }
+    }
+    return 0;
+  }
+
+  function defaultHint() {
+    if (isPreview()) {
+      return "Предпросмотр: нажмите любое окошко";
+    }
+    var day = nextLockedDay();
+    if (!day) {
+      return "Все окошки уже открыты";
+    }
+    return "Окошко " + day + " откроется " + formatOpenDate(day);
+  }
+
+  function placeWindow(button, slot) {
+    button.style.left = (slot.x / VIEW_W) * 100 + "%";
+    button.style.top = (slot.y / VIEW_H) * 100 + "%";
+    button.style.width = (slot.w / VIEW_W) * 100 + "%";
+    button.style.height = (slot.h / VIEW_H) * 100 + "%";
+  }
+
+  function renderWindows() {
+    els.windows.textContent = "";
+    SLOTS.forEach(function (slot) {
+      var open = isDayOpen(slot.day);
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "window " + (open ? "is-available" : "is-locked") + (slot.day === 3 || slot.day === 4 ? " window-roof" : "");
+      btn.setAttribute("data-day", String(slot.day));
+      btn.setAttribute(
+        "aria-label",
+        open
+          ? "Окошко " + slot.day + " января, открыто"
+          : "Окошко " + slot.day + ", откроется " + formatOpenDate(slot.day)
+      );
+      placeWindow(btn, slot);
+
+      var glow = document.createElement("span");
+      glow.className = "window-glow";
+      var left = document.createElement("span");
+      left.className = "shutter shutter-l";
+      var right = document.createElement("span");
+      right.className = "shutter shutter-r";
+      var face = document.createElement("span");
+      face.className = "window-face";
+      face.innerHTML =
+        (open ? "" : lockSvg()) +
+        '<span class="day-num">' +
+        slot.day +
+        "</span>" +
+        (open ? "" : '<span class="open-when">' + formatOpenDate(slot.day) + "</span>");
+
+      btn.appendChild(glow);
+      btn.appendChild(left);
+      btn.appendChild(right);
+      btn.appendChild(face);
+      btn.addEventListener("click", function () {
+        onWindowClick(slot.day, btn);
+      });
+      els.windows.appendChild(btn);
+    });
+  }
+
+  function showHint(text) {
+    els.lockHint.hidden = false;
+    els.lockHint.textContent = text || defaultHint();
+    if (hintTimer) {
+      clearTimeout(hintTimer);
+    }
+    if (text) {
+      hintTimer = setTimeout(function () {
+        els.lockHint.textContent = defaultHint();
+      }, 2600);
+    }
+  }
+
+  function onWindowClick(day, button) {
+    if (!isDayOpen(day)) {
+      showHint("Окошко " + day + " откроется " + formatOpenDate(day));
+      return;
+    }
+    showHint(defaultHint());
+    button.classList.add("is-open");
+    var delay = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 420;
+    setTimeout(function () {
+      openGift(day);
+    }, delay);
+  }
+
+  function telegramUrl(day) {
+    var bot = telegramBot();
+    return bot ? "https://t.me/" + bot + "?start=day" + day : "";
+  }
+
+  function maxUrl(day) {
+    var bot = maxBot();
+    return bot ? "https://max.ru/" + bot + "?start=day" + day : "";
+  }
+
+  function openGift(day) {
+    var gift = giftByDay(day);
+    activeDay = day;
+    lastFocus = document.activeElement;
+    els.giftDay.textContent = day + " января";
+    els.giftTitle.textContent = gift.title || "Проект №" + day + " — скоро";
+    els.giftDesc.textContent = gift.description || "";
+
+    var tg = telegramUrl(day);
+    var mx = maxUrl(day);
+    if (tg) {
+      els.giftTg.hidden = false;
+      els.giftTg.href = tg;
+      els.giftTgSoon.hidden = true;
+    } else {
+      els.giftTg.hidden = true;
+      els.giftTgSoon.hidden = false;
+    }
+
+    if (mx) {
+      els.giftMax.hidden = false;
+      els.giftMax.href = mx;
+      els.giftMaxSoon.hidden = true;
+    } else if (!maxBot() && config().maxBot === "") {
+      els.giftMax.hidden = true;
+      els.giftMaxSoon.hidden = false;
+    } else {
+      els.giftMax.hidden = true;
+      els.giftMaxSoon.hidden = true;
+    }
+
+    els.modal.hidden = false;
+    document.body.style.overflow = "hidden";
+    els.giftClose.focus();
+  }
+
+  function closeGift() {
+    els.modal.hidden = true;
+    document.body.style.overflow = "";
+    activeDay = 0;
+    if (lastFocus && typeof lastFocus.focus === "function") {
+      lastFocus.focus();
+    }
+  }
+
+  function isSafeHttpUrl(url) {
+    return /^https?:\/\/[^\s<>"']+$/i.test(url);
+  }
+
+  function openExternalUrl(url) {
+    if (!isSafeHttpUrl(url)) {
+      return;
+    }
+    if (messengerKind === "telegram" && messengerApp) {
+      try {
+        if (/^https:\/\/t\.me\//i.test(url) && typeof messengerApp.openTelegramLink === "function") {
+          messengerApp.openTelegramLink(url);
+          return;
+        }
+      } catch (err) {
+        /* fall through */
+      }
+    }
+    if (messengerKind === "max" && messengerApp) {
+      try {
+        if (/^https:\/\/max\.ru\//i.test(url) && typeof messengerApp.openMaxLink === "function") {
+          messengerApp.openMaxLink(url);
+          return;
+        }
+      } catch (err) {
+        /* fall through */
+      }
+    }
+    if (messengerApp && typeof messengerApp.openLink === "function") {
+      try {
+        messengerApp.openLink(url);
+        return;
+      } catch (err) {
+        /* fall through */
+      }
+    }
+    window.open(url, "_blank", "noopener,noreferrer");
+  }
+
+  function onClaimClick(event, day) {
+    var link = event.currentTarget;
+    var href = link.getAttribute("href") || "";
+    if (!href || href === "#") {
+      event.preventDefault();
+      return;
+    }
+    markClaimed(day);
+    if (messengerKind) {
+      event.preventDefault();
+      openExternalUrl(href);
+    }
+  }
+
+  function launchParamBlob() {
+    return (
+      String(location.href || "") +
+      " " +
+      String(location.hash || "") +
+      " " +
+      String(location.search || "")
+    );
+  }
+
+  function hasLaunchParam(name) {
+    var re = new RegExp("(?:^|[?#&\\s])" + name + "=");
+    return re.test(launchParamBlob());
+  }
+
+  function looksLikeMessengerApp(app) {
+    return Boolean(
+      app &&
+        typeof app === "object" &&
+        (typeof app.ready === "function" ||
+          typeof app.expand === "function" ||
+          typeof app.openLink === "function" ||
+          typeof app.initData === "string" ||
+          typeof app.platform === "string" ||
+          app.initDataUnsafe)
+    );
+  }
+
+  function detectMiniApp() {
+    var telegramApp =
+      window.Telegram && looksLikeMessengerApp(window.Telegram.WebApp)
+        ? window.Telegram.WebApp
+        : null;
+    var maxApp = looksLikeMessengerApp(window.WebApp) ? window.WebApp : null;
+    var telegramLaunch =
+      hasLaunchParam("tgWebAppData") ||
+      hasLaunchParam("tgWebAppPlatform") ||
+      hasLaunchParam("tgWebAppVersion");
+    var maxLaunch =
+      hasLaunchParam("WebAppData") ||
+      hasLaunchParam("WebAppPlatform") ||
+      hasLaunchParam("WebAppVersion");
+
+    if (telegramApp || telegramLaunch) {
+      messengerKind = "telegram";
+      messengerApp = telegramApp;
+    } else if (maxApp || maxLaunch) {
+      messengerKind = "max";
+      messengerApp = maxApp;
+    } else {
+      messengerKind = "";
+      messengerApp = null;
+    }
+
+    document.documentElement.classList.toggle("is-miniapp", Boolean(messengerKind));
+    applyMessengerSafeArea();
+  }
+
+  function applyMessengerSafeArea() {
+    if (!messengerApp) {
+      return;
+    }
+    var inset = messengerApp.contentSafeAreaInset || messengerApp.safeAreaInset;
+    if (!inset || typeof inset !== "object") {
+      return;
+    }
+    ["top", "right", "bottom", "left"].forEach(function (side) {
+      var value = Number(inset[side]);
+      if (!isFinite(value) || value < 0) {
+        return;
+      }
+      document.documentElement.style.setProperty("--safe-" + side, value + "px");
+    });
+  }
+
+  function notifyMessengerReady() {
+    if (!messengerApp) {
+      return;
+    }
+    try {
+      if (typeof messengerApp.ready === "function") {
+        messengerApp.ready();
+      }
+    } catch (err) {}
+    try {
+      if (typeof messengerApp.expand === "function") {
+        messengerApp.expand();
+      }
+    } catch (err) {}
+    try {
+      if (typeof messengerApp.setHeaderColor === "function") {
+        messengerApp.setHeaderColor("#1b2838");
+      }
+    } catch (err) {}
+    try {
+      if (typeof messengerApp.setBackgroundColor === "function") {
+        messengerApp.setBackgroundColor("#141c27");
+      }
+    } catch (err) {}
+    try {
+      if (typeof messengerApp.onEvent === "function") {
+        messengerApp.onEvent("viewportChanged", syncVisualViewport);
+        messengerApp.onEvent("safeAreaChanged", applyMessengerSafeArea);
+        messengerApp.onEvent("contentSafeAreaChanged", applyMessengerSafeArea);
+      }
+    } catch (err) {}
+  }
+
+  function syncVisualViewport() {
+    var vv = window.visualViewport;
+    var height = window.innerHeight || document.documentElement.clientHeight || 0;
+    if (vv) {
+      height = vv.height || height;
+    }
+    if (messengerApp && typeof messengerApp.viewportStableHeight === "number") {
+      var stable = messengerApp.viewportStableHeight;
+      if (stable > 0) {
+        height = Math.min(height, stable);
+      }
+    }
+    document.documentElement.style.setProperty("--app-height", Math.round(height) + "px");
+  }
+
+  function bindViewport() {
+    syncVisualViewport();
+    window.addEventListener("resize", syncVisualViewport);
+    window.addEventListener("orientationchange", function () {
+      setTimeout(syncVisualViewport, 50);
+    });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", syncVisualViewport);
+    }
+  }
+
+  function bindLinks() {
+    document.addEventListener("click", function (event) {
+      var link = event.target && event.target.closest ? event.target.closest("a[href]") : null;
+      if (!link) {
+        return;
+      }
+      var href = link.getAttribute("href") || "";
+      if (!isSafeHttpUrl(href)) {
+        return;
+      }
+      if (link.id === "gift-tg" || link.id === "gift-max") {
+        onClaimClick(
+          {
+            currentTarget: link,
+            preventDefault: function () {
+              event.preventDefault();
+            }
+          },
+          activeDay
+        );
+        return;
+      }
+      if (!messengerKind) {
+        return;
+      }
+      event.preventDefault();
+      openExternalUrl(href);
+    });
+  }
+
+  function scheduleMidnightRefresh() {
+    if (midnightTimer) {
+      clearTimeout(midnightTimer);
+    }
+    midnightTimer = setTimeout(function () {
+      renderWindows();
+      showHint("");
+      scheduleMidnightRefresh();
+    }, msUntilNextMoscowMidnight());
+  }
+
+  function paintSnow() {
+    if (!els.snow || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+    var html = "";
+    for (var i = 0; i < 22; i += 1) {
+      var left = ((i * 47) % 100) + (i % 5);
+      var size = 3 + (i % 4);
+      var delay = (i * 0.37) % 6;
+      var duration = 8 + (i % 7);
+      html +=
+        '<span class="flake" style="left:' +
+        left +
+        "%;width:" +
+        size +
+        "px;height:" +
+        size +
+        "px;animation-delay:-" +
+        delay +
+        "s;animation-duration:" +
+        duration +
+        's"></span>';
+    }
+    els.snow.innerHTML = html;
+  }
+
+  function bindEvents() {
+    els.giftClose.addEventListener("click", closeGift);
+    els.modal.addEventListener("click", function (event) {
+      if (event.target && event.target.hasAttribute("data-close-modal")) {
+        closeGift();
+      }
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && !els.modal.hidden) {
+        closeGift();
+      }
+    });
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible") {
+        renderWindows();
+        scheduleMidnightRefresh();
+      }
+    });
+  }
+
+  function init() {
+    cacheEls();
+    detectMiniApp();
+    bindViewport();
+    paintSnow();
+    if (isPreview()) {
+      els.previewBanner.hidden = false;
+      document.documentElement.classList.add("is-preview");
+    }
+    renderWindows();
+    renderCount();
+    showHint("");
+    bindEvents();
+    bindLinks();
+    scheduleMidnightRefresh();
+    notifyMessengerReady();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();
