@@ -19,15 +19,15 @@
   var SLOTS = [
     { day: 1, x: 90, y: 216, w: 50, h: 50 },
     { day: 2, x: 280, y: 216, w: 50, h: 50 },
-    { day: 3, x: 124, y: 154, w: 50, h: 42 },
-    { day: 4, x: 246, y: 154, w: 50, h: 42 },
-    { day: 5, x: 10, y: 318, w: 50, h: 42 },
-    { day: 6, x: 78, y: 330, w: 54, h: 48 },
-    { day: 7, x: 292, y: 328, w: 56, h: 48 },
-    { day: 8, x: 358, y: 328, w: 50, h: 48 }
+    { day: 3, x: 114, y: 144, w: 56, h: 52 },
+    { day: 4, x: 250, y: 144, w: 56, h: 52 },
+    { day: 5, x: 10, y: 348, w: 50, h: 50 },
+    { day: 6, x: 64, y: 348, w: 50, h: 50 },
+    { day: 7, x: 4, y: 166, w: 52, h: 50 },
+    { day: 8, x: 254, y: 368, w: 50, h: 50 }
   ];
   var VIEW_W = 420;
-  var VIEW_H = 440;
+  var VIEW_H = 460;
   var BOT_RE = /^[A-Za-z0-9_]{3,64}$/;
 
   var messengerKind = "";
@@ -270,7 +270,7 @@
       var open = isDayOpen(slot.day);
       var btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "window " + (open ? "is-available" : "is-locked");
+      btn.className = "window " + (open ? "is-available" : "is-locked") + (slot.day === 3 || slot.day === 4 ? " window-roof" : "");
       btn.setAttribute("data-day", String(slot.day));
       btn.setAttribute(
         "aria-label",
