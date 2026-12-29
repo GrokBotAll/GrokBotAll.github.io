@@ -3,4 +3,4 @@
    Это проверка только на странице: подпись запуска здесь не проверяется.
    Главная защита переписки по-прежнему токен GitHub. */
 window.ALLOWED_TELEGRAM_IDS = [];
-window.ALLOWED_MAX_IDS = [];
+window.ALLOWED_MAX_IDS = [178656229];
