@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#ffffff">
   <meta name="color-scheme" content="light dark">
@@ -17,9 +17,34 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
   <link rel="stylesheet" href="styles.css">
+  <script src="config.js"></script>
+  <script>
+    (function () {
+      try {
+        var href = String(location.href || "");
+        var mini =
+          /(?:^|[?#&])(tgWebAppData|tgWebAppPlatform|tgWebAppVersion|WebAppData|WebAppPlatform|WebAppVersion)=/.test(href) ||
+          (window.Telegram && window.Telegram.WebApp) ||
+          (window.WebApp && typeof window.WebApp === "object");
+        if (mini) {
+          document.documentElement.classList.add("is-miniapp");
+        }
+      } catch (err) {}
+    })();
+  </script>
 </head>
 <body>
   <div id="app" class="app">
+    <section id="denied-screen" class="login-screen denied-screen" hidden>
+      <div class="login-card">
+        <div class="login-brand">
+          <h1>Нет доступа</h1>
+          <p class="login-lead">Этот портал открыт только для участников команды. Если вы из команды, попросите добавить ваш id в список.</p>
+        </div>
+        <div id="denied-whoami" class="whoami-box" hidden></div>
+      </div>
+    </section>
+
     <section id="login-screen" class="login-screen" hidden>
       <div class="login-card">
         <div class="login-brand">
@@ -69,20 +94,30 @@
           </label>
           <label class="field">
             <span class="field-label">GitHub Fine-grained Personal Access Token</span>
-            <input
-              id="token-input"
-              name="token"
-              type="password"
-              autocomplete="current-password"
-              spellcheck="false"
-              placeholder="github_pat_…"
-              required
-            >
+            <span class="token-row">
+              <input
+                id="token-input"
+                name="token"
+                type="password"
+                autocomplete="current-password"
+                spellcheck="false"
+                autocapitalize="off"
+                autocorrect="off"
+                placeholder="github_pat_…"
+                required
+              >
+              <button id="paste-token-btn" class="btn btn-ghost paste-token-btn" type="button">Вставить</button>
+            </span>
           </label>
-          <p class="login-note">Токен хранится только локально в памяти этого браузера и никуда не передаётся, кроме GitHub API. Для чатов нужны права Issues: чтение и запись. Для файлов и фото — ещё Contents: чтение и запись у закрытого репозитория переписки.</p>
+          <p class="login-note">Токен хранится только в памяти этого окна и никуда не передаётся, кроме GitHub API. Для чатов нужны права Issues: чтение и запись. Для файлов и фото — ещё Contents: чтение и запись у закрытого репозитория переписки.</p>
+          <p id="login-miniapp-note" class="login-note login-miniapp-note" hidden>В Telegram и MAX хранилище отдельное от Safari. Токен из обычного браузера сюда сам не попадёт — вставьте его один раз. Ссылку на создание токена откроем во внешнем браузере.</p>
+          <p class="login-help">
+            <a id="token-help-link" href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener noreferrer">Создать токен на GitHub</a>
+          </p>
           <p id="login-error" class="login-error" role="alert" hidden></p>
           <button id="login-btn" class="btn btn-primary btn-block" type="submit">Войти</button>
         </form>
+        <div id="login-whoami" class="whoami-box whoami-quiet" hidden></div>
       </div>
     </section>
 
@@ -184,6 +219,10 @@
           </form>
         </section>
       </main>
+    </div>
+
+    <div id="whoami-banner" class="whoami-banner" hidden>
+      <div id="whoami-banner-body" class="whoami-box"></div>
     </div>
 
     <div id="confirm-modal" class="modal" hidden>

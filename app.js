@@ -116,12 +116,20 @@
 
   function cacheEls() {
     els.loginScreen = $("login-screen");
+    els.deniedScreen = $("denied-screen");
+    els.deniedWhoami = $("denied-whoami");
+    els.loginWhoami = $("login-whoami");
+    els.whoamiBanner = $("whoami-banner");
+    els.whoamiBannerBody = $("whoami-banner-body");
     els.portal = $("portal");
     els.loginForm = $("login-form");
     els.repoInput = $("repo-input");
     els.tokenInput = $("token-input");
     els.loginError = $("login-error");
     els.loginBtn = $("login-btn");
+    els.pasteTokenBtn = $("paste-token-btn");
+    els.tokenHelpLink = $("token-help-link");
+    els.loginMiniappNote = $("login-miniapp-note");
     els.themeBtn = $("theme-btn");
     els.themeBtnChat = $("theme-btn-chat");
     els.refreshBtn = $("refresh-btn");
@@ -773,6 +781,22 @@
     var icon = next === "light" ? ICONS.themeDark : ICONS.themeLight;
     els.themeBtn.innerHTML = icon;
     els.themeBtnChat.innerHTML = icon;
+    if (messengerApp) {
+      try {
+        if (typeof messengerApp.setHeaderColor === "function") {
+          messengerApp.setHeaderColor(next === "light" ? "#ffffff" : "#0b0b0d");
+        }
+      } catch (err) {
+        /* ignore */
+      }
+      try {
+        if (typeof messengerApp.setBackgroundColor === "function") {
+          messengerApp.setBackgroundColor(next === "light" ? "#ffffff" : "#0b0b0d");
+        }
+      } catch (err) {
+        /* ignore */
+      }
+    }
     if (persist === false) {
       return;
     }
@@ -809,8 +833,260 @@
   }
 
   function setLoginVisible(visible) {
+    if (els.deniedScreen) {
+      els.deniedScreen.hidden = true;
+    }
     els.loginScreen.hidden = !visible;
     els.portal.hidden = visible;
+  }
+
+  function allowedIdsForPlatform(kind) {
+    var list =
+      kind === "telegram"
+        ? window.ALLOWED_TELEGRAM_IDS
+        : kind === "max"
+          ? window.ALLOWED_MAX_IDS
+          : [];
+    if (!Array.isArray(list)) {
+      return [];
+    }
+    return list
+      .map(function (item) {
+        return String(item).trim();
+      })
+      .filter(Boolean);
+  }
+
+  function parseQueryMap(raw) {
+    var text = String(raw || "").replace(/^#/, "").replace(/^\?/, "");
+    var map = {};
+    if (!text) {
+      return map;
+    }
+    text.split("&").forEach(function (pair) {
+      if (!pair) {
+        return;
+      }
+      var idx = pair.indexOf("=");
+      var key = idx === -1 ? pair : pair.slice(0, idx);
+      var value = idx === -1 ? "" : pair.slice(idx + 1);
+      try {
+        key = decodeURIComponent(key.replace(/\+/g, " "));
+      } catch (err) {
+        /* keep raw key */
+      }
+      try {
+        value = decodeURIComponent(value.replace(/\+/g, " "));
+      } catch (err) {
+        /* keep raw value */
+      }
+      if (key && map[key] == null) {
+        map[key] = value;
+      }
+    });
+    return map;
+  }
+
+  function readLaunchMaps() {
+    return {
+      hash: parseQueryMap(location.hash || ""),
+      search: parseQueryMap(location.search || "")
+    };
+  }
+
+  function userIdFromUnknown(value) {
+    if (value == null || value === "") {
+      return "";
+    }
+    if (typeof value === "object" && value.id != null) {
+      return String(value.id);
+    }
+    var text = String(value);
+    try {
+      var parsed = JSON.parse(text);
+      if (parsed && parsed.id != null) {
+        return String(parsed.id);
+      }
+    } catch (err) {
+      /* not JSON yet */
+    }
+    try {
+      var decoded = decodeURIComponent(text);
+      if (decoded !== text) {
+        return userIdFromUnknown(decoded);
+      }
+    } catch (err2) {
+      /* ignore */
+    }
+    if (/^\d+$/.test(text)) {
+      return text;
+    }
+    return "";
+  }
+
+  function userIdFromInitData(raw) {
+    var maps = parseQueryMap(raw);
+    if (maps.user) {
+      return userIdFromUnknown(maps.user);
+    }
+    return "";
+  }
+
+  function readMessengerUserId() {
+    var maps = readLaunchMaps();
+    if (messengerKind === "telegram") {
+      if (
+        messengerApp &&
+        messengerApp.initDataUnsafe &&
+        messengerApp.initDataUnsafe.user &&
+        messengerApp.initDataUnsafe.user.id != null
+      ) {
+        return String(messengerApp.initDataUnsafe.user.id);
+      }
+      if (messengerApp && typeof messengerApp.initData === "string" && messengerApp.initData) {
+        var fromApp = userIdFromInitData(messengerApp.initData);
+        if (fromApp) {
+          return fromApp;
+        }
+      }
+      return (
+        userIdFromInitData(maps.hash.tgWebAppData || maps.search.tgWebAppData || "") || ""
+      );
+    }
+    if (messengerKind === "max") {
+      if (
+        messengerApp &&
+        messengerApp.initDataUnsafe &&
+        messengerApp.initDataUnsafe.user &&
+        messengerApp.initDataUnsafe.user.id != null
+      ) {
+        return String(messengerApp.initDataUnsafe.user.id);
+      }
+      if (messengerApp && typeof messengerApp.initData === "string" && messengerApp.initData) {
+        var fromMaxApp = userIdFromInitData(messengerApp.initData);
+        if (fromMaxApp) {
+          return fromMaxApp;
+        }
+      }
+      return userIdFromInitData(maps.hash.WebAppData || maps.search.WebAppData || "") || "";
+    }
+    return "";
+  }
+
+  function wantsWhoami() {
+    var maps = readLaunchMaps();
+    return maps.search.whoami != null || /(?:^|[?&])whoami(?:[=&]|$)/.test(String(location.search || ""));
+  }
+
+  function platformLabel(kind) {
+    if (kind === "telegram") {
+      return "Telegram";
+    }
+    if (kind === "max") {
+      return "MAX";
+    }
+    return "браузер";
+  }
+
+  function fillWhoamiBox(node, quiet) {
+    if (!node) {
+      return;
+    }
+    var id = readMessengerUserId();
+    node.textContent = "";
+    node.classList.toggle("whoami-quiet", Boolean(quiet));
+    var row = document.createElement("div");
+    row.className = "whoami-row";
+    var text = document.createElement("p");
+    text.style.margin = "0";
+    if (id) {
+      text.textContent = platformLabel(messengerKind) + " · id " + id;
+    } else {
+      text.textContent =
+        platformLabel(messengerKind) + " · id не удалось прочитать из данных запуска";
+    }
+    row.appendChild(text);
+    if (id) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn btn-ghost whoami-copy";
+      btn.textContent = "Скопировать";
+      btn.addEventListener("click", function () {
+        function done() {
+          btn.textContent = "Скопировано";
+          setTimeout(function () {
+            btn.textContent = "Скопировать";
+          }, 1200);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(id).then(done).catch(function () {
+            window.prompt("Скопируйте id", id);
+          });
+          return;
+        }
+        window.prompt("Скопируйте id", id);
+      });
+      row.appendChild(btn);
+    }
+    node.appendChild(row);
+    node.hidden = false;
+  }
+
+  function renderWhoami() {
+    var inMessenger = Boolean(messengerKind);
+    var emptyList = inMessenger && allowedIdsForPlatform(messengerKind).length === 0;
+    var ask = inMessenger && wantsWhoami();
+    if (els.loginWhoami) {
+      els.loginWhoami.hidden = true;
+      els.loginWhoami.textContent = "";
+    }
+    if (els.deniedWhoami) {
+      els.deniedWhoami.hidden = true;
+      els.deniedWhoami.textContent = "";
+    }
+    if (els.whoamiBanner) {
+      els.whoamiBanner.hidden = true;
+    }
+    document.documentElement.classList.remove("has-whoami");
+    if (!inMessenger) {
+      return;
+    }
+    if (ask) {
+      fillWhoamiBox(els.whoamiBannerBody, false);
+      els.whoamiBanner.hidden = false;
+      document.documentElement.classList.add("has-whoami");
+    }
+    if (emptyList && !ask && els.loginWhoami) {
+      fillWhoamiBox(els.loginWhoami, true);
+    }
+    if (ask && els.deniedWhoami && els.deniedScreen && !els.deniedScreen.hidden) {
+      fillWhoamiBox(els.deniedWhoami, false);
+    }
+  }
+
+  function messengerAccessDenied() {
+    if (!messengerKind) {
+      return false;
+    }
+    var allowed = allowedIdsForPlatform(messengerKind);
+    if (!allowed.length) {
+      return false;
+    }
+    var id = readMessengerUserId();
+    return allowed.indexOf(String(id)) === -1;
+  }
+
+  function showDenied() {
+    stopPolling();
+    state.token = "";
+    state.issues = [];
+    state.activeIssue = null;
+    els.loginScreen.hidden = true;
+    els.portal.hidden = true;
+    if (els.deniedScreen) {
+      els.deniedScreen.hidden = false;
+    }
+    renderWhoami();
   }
 
   function githubErrorMessage(status) {
@@ -912,7 +1188,7 @@
     } catch (err) {
       /* ignore private mode */
     }
-    return systemTheme();
+    return messengerTheme() || systemTheme();
   }
 
   function stopPolling() {
@@ -951,11 +1227,16 @@
     }
   }
 
+  function isMiniApp() {
+    return document.documentElement.classList.contains("is-miniapp");
+  }
+
+  function isCompactLayout() {
+    return isMiniApp() || !window.matchMedia("(min-width: 768px)").matches;
+  }
+
   function isMobileChatRail() {
-    return (
-      els.portal.classList.contains("is-chat-open") &&
-      !window.matchMedia("(min-width: 768px)").matches
-    );
+    return els.portal.classList.contains("is-chat-open") && isCompactLayout();
   }
 
   function filteredIssues() {
@@ -1303,7 +1584,7 @@
   function setChatOpen(open) {
     els.portal.classList.toggle("is-chat-open", open);
     els.chatView.hidden = !open;
-    if (window.matchMedia("(min-width: 768px)").matches) {
+    if (!isCompactLayout()) {
       els.chatEmpty.hidden = open;
     }
   }
@@ -1337,7 +1618,7 @@
     loadComments({ silent: false, useEtag: false }).then(function () {
       startPolling();
     });
-    if (window.matchMedia("(min-width: 768px)").matches) {
+    if (!isCompactLayout()) {
       els.composerInput.focus();
     }
   }
@@ -1678,12 +1959,21 @@
   }
 
   function enterPortal() {
+    if (messengerAccessDenied()) {
+      showDenied();
+      return;
+    }
     setLoginVisible(false);
     showLoginError("");
+    renderWhoami();
     loadIssues({ silent: false });
   }
 
   function showLogin() {
+    if (messengerAccessDenied()) {
+      showDenied();
+      return;
+    }
     stopPolling();
     state.token = "";
     state.issues = [];
@@ -1697,6 +1987,7 @@
     setChatOpen(false);
     setLoginVisible(true);
     showLoginError("");
+    renderWhoami();
   }
 
   function verifyAndLogin(event) {
@@ -1769,6 +2060,10 @@
   }
 
   function restoreSession() {
+    if (messengerAccessDenied()) {
+      showDenied();
+      return;
+    }
     var token = "";
     var repo = DEFAULT_REPO;
     try {
@@ -1860,6 +2155,7 @@
     } catch (err) {
       /* ignore older browsers */
     }
+    bindMiniAppUi();
     try {
       window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () {
         var stored = null;
@@ -1869,7 +2165,7 @@
           stored = null;
         }
         if (stored !== "light" && stored !== "dark") {
-          applyTheme(systemTheme(), false);
+          applyTheme(messengerTheme() || systemTheme(), false);
         }
       });
     } catch (err) {
@@ -1887,13 +2183,306 @@
     els.attachClear.innerHTML = ICONS.close;
   }
 
+  var messengerApp = null;
+  var messengerKind = "";
+
+  function launchParamBlob() {
+    return (
+      String(location.href || "") +
+      " " +
+      String(location.hash || "") +
+      " " +
+      String(location.search || "")
+    );
+  }
+
+  function hasLaunchParam(name) {
+    var re = new RegExp("(?:^|[?#&\\s])" + name + "=");
+    return re.test(launchParamBlob());
+  }
+
+  function looksLikeMessengerApp(app) {
+    return Boolean(
+      app &&
+        typeof app === "object" &&
+        (typeof app.ready === "function" ||
+          typeof app.expand === "function" ||
+          typeof app.openLink === "function" ||
+          typeof app.initData === "string" ||
+          typeof app.platform === "string" ||
+          app.initDataUnsafe)
+    );
+  }
+
+  function detectMiniApp() {
+    var telegramApp =
+      window.Telegram && looksLikeMessengerApp(window.Telegram.WebApp)
+        ? window.Telegram.WebApp
+        : null;
+    var maxApp = looksLikeMessengerApp(window.WebApp) ? window.WebApp : null;
+    var telegramLaunch =
+      hasLaunchParam("tgWebAppData") ||
+      hasLaunchParam("tgWebAppPlatform") ||
+      hasLaunchParam("tgWebAppVersion");
+    var maxLaunch =
+      hasLaunchParam("WebAppData") ||
+      hasLaunchParam("WebAppPlatform") ||
+      hasLaunchParam("WebAppVersion");
+
+    if (telegramApp || telegramLaunch) {
+      messengerKind = "telegram";
+      messengerApp = telegramApp;
+    } else if (maxApp || maxLaunch) {
+      messengerKind = "max";
+      messengerApp = maxApp;
+    } else {
+      messengerKind = "";
+      messengerApp = null;
+    }
+
+    document.documentElement.classList.toggle("is-miniapp", Boolean(messengerKind));
+    if (els.loginMiniappNote) {
+      els.loginMiniappNote.hidden = !messengerKind;
+    }
+    applyMessengerSafeArea();
+  }
+
+  function messengerTheme() {
+    if (!messengerApp) {
+      return "";
+    }
+    var scheme = messengerApp.colorScheme;
+    if (scheme === "light" || scheme === "dark") {
+      return scheme;
+    }
+    return "";
+  }
+
+  function applyMessengerTheme() {
+    var stored = null;
+    try {
+      stored = localStorage.getItem(STORAGE_THEME);
+    } catch (err) {
+      stored = null;
+    }
+    if (stored === "light" || stored === "dark") {
+      return;
+    }
+    var theme = messengerTheme();
+    if (theme) {
+      applyTheme(theme, false);
+    }
+  }
+
+  function applyMessengerSafeArea() {
+    if (!messengerApp) {
+      return;
+    }
+    var inset = messengerApp.contentSafeAreaInset || messengerApp.safeAreaInset;
+    if (!inset || typeof inset !== "object") {
+      return;
+    }
+    ["top", "right", "bottom", "left"].forEach(function (side) {
+      var value = Number(inset[side]);
+      if (!isFinite(value) || value < 0) {
+        return;
+      }
+      document.documentElement.style.setProperty("--safe-" + side, value + "px");
+    });
+  }
+
+  function notifyMessengerReady() {
+    if (!messengerApp) {
+      return;
+    }
+    try {
+      if (typeof messengerApp.ready === "function") {
+        messengerApp.ready();
+      }
+    } catch (err) {
+      /* ignore missing bridge methods */
+    }
+    try {
+      if (typeof messengerApp.expand === "function") {
+        messengerApp.expand();
+      }
+    } catch (err) {
+      /* ignore missing bridge methods */
+    }
+    try {
+      if (typeof messengerApp.setHeaderColor === "function") {
+        messengerApp.setHeaderColor(currentTheme() === "light" ? "#ffffff" : "#0b0b0d");
+      }
+    } catch (err) {
+      /* ignore */
+    }
+    try {
+      if (typeof messengerApp.setBackgroundColor === "function") {
+        messengerApp.setBackgroundColor(currentTheme() === "light" ? "#ffffff" : "#0b0b0d");
+      }
+    } catch (err) {
+      /* ignore */
+    }
+    try {
+      if (typeof messengerApp.onEvent === "function") {
+        messengerApp.onEvent("themeChanged", function () {
+          applyMessengerTheme();
+        });
+        messengerApp.onEvent("viewportChanged", syncVisualViewport);
+        messengerApp.onEvent("safeAreaChanged", applyMessengerSafeArea);
+        messengerApp.onEvent("contentSafeAreaChanged", applyMessengerSafeArea);
+      }
+    } catch (err) {
+      /* ignore */
+    }
+  }
+
+  function syncVisualViewport() {
+    var vv = window.visualViewport;
+    var height = window.innerHeight || document.documentElement.clientHeight || 0;
+    var offsetTop = 0;
+    if (vv) {
+      height = vv.height || height;
+      offsetTop = vv.offsetTop || 0;
+    }
+    if (messengerApp && typeof messengerApp.viewportStableHeight === "number") {
+      var stable = messengerApp.viewportStableHeight;
+      if (stable > 0 && (!vv || Math.abs(vv.height - window.innerHeight) < 2)) {
+        height = Math.min(height, stable);
+      }
+    }
+    var keyboardGap = Math.max(0, (window.innerHeight || 0) - height - offsetTop);
+    document.documentElement.style.setProperty("--app-height", Math.round(height) + "px");
+    document.documentElement.style.setProperty("--app-offset-top", Math.round(offsetTop) + "px");
+    document.documentElement.classList.toggle("is-keyboard", keyboardGap > 80);
+  }
+
+  function bindViewport() {
+    syncVisualViewport();
+    window.addEventListener("resize", syncVisualViewport);
+    window.addEventListener("orientationchange", function () {
+      setTimeout(syncVisualViewport, 50);
+    });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", syncVisualViewport);
+      window.visualViewport.addEventListener("scroll", syncVisualViewport);
+    }
+    document.addEventListener(
+      "gesturestart",
+      function (event) {
+        event.preventDefault();
+      },
+      { passive: false }
+    );
+    document.addEventListener(
+      "touchmove",
+      function (event) {
+        if (event.touches && event.touches.length > 1) {
+          event.preventDefault();
+        }
+      },
+      { passive: false }
+    );
+  }
+
+  function openExternalUrl(url) {
+    if (!isSafeHttpUrl(url)) {
+      return;
+    }
+    if (messengerApp && typeof messengerApp.openLink === "function") {
+      try {
+        messengerApp.openLink(url);
+        return;
+      } catch (err) {
+        /* fall through to a normal window open */
+      }
+    }
+    window.open(url, "_blank", "noopener,noreferrer");
+  }
+
+  function pasteTokenFromClipboard() {
+    function applyToken(text) {
+      var value = String(text || "").replace(/\s+/g, "").trim();
+      if (!value) {
+        showLoginError("В буфере нет текста. Скопируйте токен и нажмите «Вставить» ещё раз.");
+        els.tokenInput.focus();
+        return;
+      }
+      els.tokenInput.value = value;
+      showLoginError("");
+      els.tokenInput.focus();
+    }
+
+    if (navigator.clipboard && typeof navigator.clipboard.readText === "function") {
+      navigator.clipboard.readText().then(applyToken).catch(function () {
+        els.tokenInput.focus();
+        showLoginError("Вставьте токен долгим нажатием в поле. Браузер не дал прочитать буфер.");
+      });
+      return;
+    }
+    els.tokenInput.focus();
+    showLoginError("Вставьте токен долгим нажатием в поле.");
+  }
+
+  function bindMiniAppUi() {
+    if (els.pasteTokenBtn) {
+      els.pasteTokenBtn.addEventListener("click", pasteTokenFromClipboard);
+    }
+    if (els.tokenInput) {
+      els.tokenInput.addEventListener("paste", function () {
+        setTimeout(function () {
+          els.tokenInput.value = String(els.tokenInput.value || "").trim();
+        }, 0);
+      });
+    }
+    if (els.tokenHelpLink) {
+      els.tokenHelpLink.addEventListener("click", function (event) {
+        if (!messengerKind) {
+          return;
+        }
+        event.preventDefault();
+        openExternalUrl(els.tokenHelpLink.href);
+      });
+    }
+    if (els.messages) {
+      els.messages.addEventListener("click", function (event) {
+        var link = event.target && event.target.closest ? event.target.closest("a[href]") : null;
+        if (!link || !messengerKind) {
+          return;
+        }
+        var href = link.getAttribute("href") || "";
+        if (!isSafeHttpUrl(href)) {
+          return;
+        }
+        event.preventDefault();
+        openExternalUrl(href);
+      });
+    }
+    document.addEventListener("focusin", function (event) {
+      var target = event.target;
+      if (!target || (target.tagName !== "INPUT" && target.tagName !== "TEXTAREA")) {
+        return;
+      }
+      setTimeout(function () {
+        syncVisualViewport();
+        if (typeof target.scrollIntoView === "function") {
+          target.scrollIntoView({ block: "nearest", inline: "nearest" });
+        }
+      }, 50);
+    });
+  }
+
   function init() {
     cacheEls();
     initIcons();
-    applyTheme(readStoredTheme());
+    detectMiniApp();
+    renderWhoami();
+    bindViewport();
+    applyTheme(readStoredTheme(), false);
     bindEvents();
     autoGrow();
     restoreSession();
+    notifyMessengerReady();
   }
 
   if (document.readyState === "loading") {
