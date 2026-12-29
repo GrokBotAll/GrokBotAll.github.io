@@ -11,6 +11,11 @@
   var COMMENT_RE = /<!--[\s\S]*?-->/g;
   var AGENT_ID_RE = /<!--\s*agent_id:\s*([0-9a-fA-F-]{36})\s*-->/;
   var REPO_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+  var ATTACH_RE = /<!--\s*portal-attachment\s+(\{[\s\S]*?\})\s*-->/g;
+  var ATTACH_PATH_RE = /^attachments\/issue-\d+\/[A-Za-z0-9._-]+$/;
+  var MAX_FILE_BYTES = 10 * 1024 * 1024;
+  var MAX_IMAGE_SOURCE_BYTES = 30 * 1024 * 1024;
+  var IMAGE_MAX_EDGE = 1920;
   var avatarSeq = 0;
 
   var ASSISTANTS = {
@@ -72,6 +77,12 @@
       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>',
     send:
       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18.5V6.2"/><path d="M6.8 11.2 12 6l5.2 5.2"/></svg>',
+    attach:
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.4 12.6 14.8 6.2a3.1 3.1 0 0 1 4.4 4.4l-8.3 8.3a4.4 4.4 0 0 1-6.2-6.2l8.1-8.1"/></svg>',
+    close:
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>',
+    file:
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 3.8h6.2L18.5 8.6V20.2H7.5z"/><path d="M13.5 3.8V8.6h4.8"/></svg>',
     logout:
       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5.5H7.2A1.7 1.7 0 0 0 5.5 7.2v9.6A1.7 1.7 0 0 0 7.2 18.5H10"/><path d="M13.2 12H20"/><path d="M17.2 8.8 20.4 12l-3.2 3.2"/></svg>'
   };
@@ -89,7 +100,12 @@
     waitingAfterId: 0,
     pollTimer: null,
     sending: false,
-    loadingChat: false
+    loadingChat: false,
+    defaultBranch: "main",
+    pendingFile: null,
+    pendingPreviewUrl: "",
+    blobCache: {},
+    blobWaiters: {}
   };
 
   var els = {};
@@ -126,6 +142,13 @@
     els.composer = $("composer");
     els.composerInput = $("composer-input");
     els.sendBtn = $("send-btn");
+    els.attachBtn = $("attach-btn");
+    els.attachInput = $("attach-input");
+    els.attachPreview = $("attach-preview");
+    els.attachThumb = $("attach-thumb");
+    els.attachName = $("attach-name");
+    els.attachSize = $("attach-size");
+    els.attachClear = $("attach-clear");
     els.confirmModal = $("confirm-modal");
     els.confirmCancel = $("confirm-cancel");
     els.confirmOk = $("confirm-ok");
@@ -247,6 +270,289 @@
       name: match[1].trim(),
       text: text.slice(match[0].length)
     };
+  }
+
+  function isSafeAttachmentPath(path) {
+    return ATTACH_PATH_RE.test(String(path || ""));
+  }
+
+  function parseAttachments(body) {
+    var list = [];
+    var text = String(body || "");
+    var match;
+    ATTACH_RE.lastIndex = 0;
+    while ((match = ATTACH_RE.exec(text))) {
+      try {
+        var data = JSON.parse(match[1]);
+        if (data && isSafeAttachmentPath(data.path) && data.name) {
+          list.push({
+            path: String(data.path),
+            name: String(data.name).slice(0, 180),
+            mime: String(data.mime || ""),
+            size: Number(data.size) || 0
+          });
+        }
+      } catch (err) {
+        /* ignore broken markers */
+      }
+    }
+    return list;
+  }
+
+  function visibleMessageText(parsedText, attachments) {
+    var text = stripComments(parsedText).replace(/\r/g, "").trim();
+    if (attachments && attachments.length) {
+      text = text
+        .replace(/^(?:📎|Вложение:)\s+.+$/gm, "")
+        .trim();
+    }
+    return text;
+  }
+
+  function encodeRepoPath(path) {
+    return String(path || "")
+      .split("/")
+      .map(function (part) {
+        return encodeURIComponent(part);
+      })
+      .join("/");
+  }
+
+  function formatBytes(size) {
+    var n = Number(size) || 0;
+    if (n < 1024) {
+      return n + " Б";
+    }
+    if (n < 1024 * 1024) {
+      return (n / 1024).toFixed(n < 10 * 1024 ? 1 : 0) + " КБ";
+    }
+    return (n / (1024 * 1024)).toFixed(n < 10 * 1024 * 1024 ? 1 : 0) + " МБ";
+  }
+
+  function fileExtension(name) {
+    var match = String(name || "").toLowerCase().match(/\.([a-z0-9]{1,8})$/);
+    return match ? match[1] : "";
+  }
+
+  function guessMimeFromName(name) {
+    var ext = fileExtension(name);
+    if (ext === "jpg" || ext === "jpeg") {
+      return "image/jpeg";
+    }
+    if (ext === "png") {
+      return "image/png";
+    }
+    if (ext === "webp") {
+      return "image/webp";
+    }
+    if (ext === "gif") {
+      return "image/gif";
+    }
+    if (ext === "heic") {
+      return "image/heic";
+    }
+    if (ext === "heif") {
+      return "image/heif";
+    }
+    if (ext === "pdf") {
+      return "application/pdf";
+    }
+    return "application/octet-stream";
+  }
+
+  function isImageLike(mime, name) {
+    var type = String(mime || "").toLowerCase();
+    if (/^image\/(jpeg|jpg|png|webp|gif|heic|heif|bmp)$/.test(type)) {
+      return true;
+    }
+    return /\.(jpe?g|png|webp|gif|heic|heif|bmp)$/i.test(String(name || ""));
+  }
+
+  function isHeicLike(mime, name) {
+    var type = String(mime || "").toLowerCase();
+    return type === "image/heic" || type === "image/heif" || /\.hei[cf]$/i.test(String(name || ""));
+  }
+
+  function sanitizeFileBase(name) {
+    var base = String(name || "file").replace(/\.[^.]+$/, "");
+    base = base.replace(/[^A-Za-z0-9._-]+/g, "_").replace(/^_+|_+$/g, "");
+    if (!base) {
+      base = "file";
+    }
+    return base.slice(0, 48);
+  }
+
+  function uniqueAttachmentName(originalName, mime) {
+    var ext = fileExtension(originalName);
+    if (!ext) {
+      if (mime === "image/jpeg") {
+        ext = "jpg";
+      } else if (mime === "image/png") {
+        ext = "png";
+      } else if (mime === "image/webp") {
+        ext = "webp";
+      } else if (mime === "image/heic") {
+        ext = "heic";
+      } else {
+        ext = "bin";
+      }
+    }
+    var rand = Math.random().toString(36).slice(2, 8);
+    try {
+      if (window.crypto && crypto.randomUUID) {
+        rand = crypto.randomUUID().replace(/-/g, "").slice(0, 10);
+      }
+    } catch (err) {
+      /* ignore */
+    }
+    return Date.now().toString(36) + "-" + rand + "-" + sanitizeFileBase(originalName) + "." + ext;
+  }
+
+  function arrayBufferToBase64(buffer) {
+    var bytes = new Uint8Array(buffer);
+    var chunk = 0x8000;
+    var binary = "";
+    for (var i = 0; i < bytes.length; i += chunk) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(binary);
+  }
+
+  function base64ToBlob(base64, mime) {
+    var cleaned = String(base64 || "").replace(/\s/g, "");
+    var binary = atob(cleaned);
+    var bytes = new Uint8Array(binary.length);
+    for (var i = 0; i < binary.length; i += 1) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return new Blob([bytes], { type: mime || "application/octet-stream" });
+  }
+
+  function canvasToBlob(canvas, type, quality) {
+    return new Promise(function (resolve) {
+      if (canvas.toBlob) {
+        canvas.toBlob(
+          function (blob) {
+            resolve(blob);
+          },
+          type,
+          quality
+        );
+        return;
+      }
+      try {
+        var dataUrl = canvas.toDataURL(type, quality);
+        var parts = dataUrl.split(",");
+        resolve(base64ToBlob(parts[1] || "", type));
+      } catch (err) {
+        resolve(null);
+      }
+    });
+  }
+
+  function loadImageBitmap(file) {
+    if (window.createImageBitmap) {
+      return createImageBitmap(file);
+    }
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        resolve(img);
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        reject(new Error("decode"));
+      };
+      img.src = url;
+    });
+  }
+
+  function compressImageFile(file) {
+    return loadImageBitmap(file).then(function (bitmap) {
+      var width = bitmap.width || bitmap.naturalWidth || 0;
+      var height = bitmap.height || bitmap.naturalHeight || 0;
+      if (!width || !height) {
+        if (bitmap.close) {
+          bitmap.close();
+        }
+        throw new Error("decode");
+      }
+      var scale = Math.min(1, IMAGE_MAX_EDGE / Math.max(width, height));
+      var outW = Math.max(1, Math.round(width * scale));
+      var outH = Math.max(1, Math.round(height * scale));
+      var canvas = document.createElement("canvas");
+      canvas.width = outW;
+      canvas.height = outH;
+      var ctx = canvas.getContext("2d");
+      ctx.drawImage(bitmap, 0, 0, outW, outH);
+      if (bitmap.close) {
+        bitmap.close();
+      }
+      var keepPng = (file.type || "").toLowerCase() === "image/png" || fileExtension(file.name) === "png";
+      var outType = keepPng ? "image/png" : "image/jpeg";
+      var quality = keepPng ? undefined : 0.84;
+      return canvasToBlob(canvas, outType, quality).then(function (blob) {
+        if (!blob) {
+          throw new Error("compress");
+        }
+        var ext = keepPng ? "png" : "jpg";
+        var mime = keepPng ? "image/png" : "image/jpeg";
+        var name = sanitizeFileBase(file.name) + "." + ext;
+        return { blob: blob, name: name, mime: mime, compressed: true };
+      });
+    });
+  }
+
+  function prepareFileForUpload(file) {
+    var mime = file.type || guessMimeFromName(file.name);
+    var imageLike = isImageLike(mime, file.name);
+    if (!imageLike) {
+      if (file.size > MAX_FILE_BYTES) {
+        return Promise.reject({ user: "Файл слишком большой. Максимум 10 МБ." });
+      }
+      return Promise.resolve({
+        blob: file,
+        name: file.name || "file",
+        mime: mime
+      });
+    }
+    if (file.size > MAX_IMAGE_SOURCE_BYTES) {
+      return Promise.reject({ user: "Фото слишком большое. Максимум 30 МБ до сжатия." });
+    }
+    return compressImageFile(file)
+      .then(function (compressed) {
+        var heic = isHeicLike(mime, file.name);
+        var compressedFits = compressed.blob.size <= MAX_FILE_BYTES;
+        var useCompressed =
+          compressedFits &&
+          (heic || compressed.blob.size < file.size || file.size > MAX_FILE_BYTES);
+        if (useCompressed) {
+          return compressed;
+        }
+        if (file.size > MAX_FILE_BYTES) {
+          throw { user: "Фото слишком большое даже после сжатия. Максимум 10 МБ." };
+        }
+        return {
+          blob: file,
+          name: file.name || "photo",
+          mime: mime
+        };
+      })
+      .catch(function (err) {
+        if (err && err.user) {
+          throw err;
+        }
+        if (file.size > MAX_FILE_BYTES) {
+          throw { user: "Файл слишком большой. Максимум 10 МБ." };
+        }
+        return {
+          blob: file,
+          name: file.name || "photo",
+          mime: mime
+        };
+      });
   }
 
   function hashString(value) {
@@ -520,6 +826,32 @@
     return "Не удалось выполнить запрос к GitHub (код " + status + ").";
   }
 
+  function contentsWriteErrorMessage(status) {
+    if (status === 401) {
+      return "Неверный токен. Проверьте GitHub Personal Access Token.";
+    }
+    if (status === 403 || status === 404) {
+      return "Не удалось записать файл. У токена нет права записи содержимого репозитория. Нужно разрешение Contents: Read and write для закрытого репозитория чатов.";
+    }
+    if (status === 409 || status === 422) {
+      return "Не удалось сохранить файл в репозитории чатов. Попробуйте отправить его ещё раз.";
+    }
+    return "Не удалось загрузить файл (код " + status + ").";
+  }
+
+  function userFacingError(err, fallback) {
+    if (err && err.user) {
+      return err.user;
+    }
+    if (err && err.kind === "contents-write") {
+      return contentsWriteErrorMessage(err.status);
+    }
+    if (err && err.status) {
+      return githubErrorMessage(err.status);
+    }
+    return fallback;
+  }
+
   function apiHeaders(extra) {
     var headers = {
       Accept: "application/vnd.github+json",
@@ -619,8 +951,15 @@
     }
   }
 
+  function isMobileChatRail() {
+    return (
+      els.portal.classList.contains("is-chat-open") &&
+      !window.matchMedia("(min-width: 768px)").matches
+    );
+  }
+
   function filteredIssues() {
-    var q = state.filter.trim().toLowerCase();
+    var q = isMobileChatRail() ? "" : state.filter.trim().toLowerCase();
     if (!q) {
       return state.issues;
     }
@@ -677,6 +1016,12 @@
       time.dateTime = issue.updated_at || "";
       time.textContent = formatListTime(issue.updated_at);
 
+      btn.setAttribute("aria-label", issue.title || "Чат");
+      btn.title = issue.title || "Чат";
+      if (state.activeIssue && state.activeIssue.number === issue.number) {
+        btn.setAttribute("aria-current", "true");
+      }
+
       btn.appendChild(avatar);
       btn.appendChild(body);
       btn.appendChild(time);
@@ -685,6 +1030,184 @@
       });
       els.chatList.appendChild(btn);
     });
+  }
+
+  function revokeBlobCache() {
+    Object.keys(state.blobCache).forEach(function (path) {
+      var entry = state.blobCache[path];
+      if (entry && entry.url) {
+        URL.revokeObjectURL(entry.url);
+      }
+    });
+    state.blobCache = {};
+    state.blobWaiters = {};
+  }
+
+  function fetchAttachmentBlob(path) {
+    if (!isSafeAttachmentPath(path)) {
+      return Promise.reject({ user: "Некорректный путь вложения." });
+    }
+    if (state.blobCache[path] && state.blobCache[path].blob) {
+      return Promise.resolve(state.blobCache[path]);
+    }
+    if (state.blobWaiters[path]) {
+      return state.blobWaiters[path];
+    }
+    var request = apiFetch(
+      "/repos/" + state.repo + "/contents/" + encodeRepoPath(path)
+    )
+      .then(function (res) {
+        if (!res.ok) {
+          throw { status: res.status };
+        }
+        return res.json();
+      })
+      .then(function (meta) {
+        var mime = (meta && meta.type) || "";
+        if (meta && meta.encoding === "base64" && meta.content) {
+          return {
+            blob: base64ToBlob(meta.content, guessMimeFromName(meta.name || path)),
+            name: meta.name || path.split("/").pop(),
+            mime: guessMimeFromName(meta.name || path)
+          };
+        }
+        if (!meta || !meta.sha) {
+          throw { user: "Не удалось прочитать вложение." };
+        }
+        return apiFetch("/repos/" + state.repo + "/git/blobs/" + encodeURIComponent(meta.sha), {
+          headers: { Accept: "application/vnd.github.raw" }
+        }).then(function (blobRes) {
+          if (!blobRes.ok) {
+            throw { status: blobRes.status };
+          }
+          return blobRes.blob().then(function (blob) {
+            return {
+              blob: blob,
+              name: meta.name || path.split("/").pop(),
+              mime: blob.type || guessMimeFromName(meta.name || path) || mime
+            };
+          });
+        });
+      })
+      .then(function (entry) {
+        var mime = entry.mime || guessMimeFromName(entry.name || path);
+        var blob = entry.blob;
+        if (mime && (!blob.type || blob.type === "application/octet-stream")) {
+          blob = new Blob([blob], { type: mime });
+        }
+        var url = URL.createObjectURL(blob);
+        var cached = {
+          blob: blob,
+          url: url,
+          name: entry.name,
+          mime: mime
+        };
+        state.blobCache[path] = cached;
+        delete state.blobWaiters[path];
+        return cached;
+      })
+      .catch(function (err) {
+        delete state.blobWaiters[path];
+        throw err;
+      });
+    state.blobWaiters[path] = request;
+    return request;
+  }
+
+  function downloadCachedAttachment(entry, filename) {
+    var link = document.createElement("a");
+    link.href = entry.url;
+    link.download = filename || entry.name || "file";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+
+  function renderFileChip(container, attachment, statusText) {
+    var chip = document.createElement("a");
+    chip.className = "bubble-file";
+    chip.href = "#";
+    chip.setAttribute("role", "button");
+    var icon = document.createElement("span");
+    icon.className = "bubble-file-icon";
+    icon.innerHTML = ICONS.file;
+    var label = document.createElement("span");
+    label.textContent = attachment.name || "Файл";
+    chip.appendChild(icon);
+    chip.appendChild(label);
+    chip.addEventListener("click", function (event) {
+      event.preventDefault();
+      fetchAttachmentBlob(attachment.path)
+        .then(function (entry) {
+          downloadCachedAttachment(entry, attachment.name);
+        })
+        .catch(function () {
+          showChatError("Не удалось скачать файл. Проверьте доступ токена к содержимому репозитория.");
+        });
+    });
+    container.appendChild(chip);
+    if (statusText) {
+      var status = document.createElement("p");
+      status.className = "bubble-attach-status";
+      status.textContent = statusText;
+      container.appendChild(status);
+    }
+  }
+
+  function paintAttachment(container, attachment, entry) {
+    var mime = attachment.mime || entry.mime || guessMimeFromName(attachment.name);
+    if (!isImageLike(mime, attachment.name)) {
+      renderFileChip(container, attachment);
+      return;
+    }
+    var img = document.createElement("img");
+    img.className = "bubble-media";
+    img.alt = attachment.name || "Изображение";
+    img.onload = function () {
+      if (els.messages.scrollHeight - els.messages.scrollTop - els.messages.clientHeight < 120) {
+        els.messages.scrollTop = els.messages.scrollHeight;
+      }
+    };
+    img.onerror = function () {
+      img.remove();
+      renderFileChip(
+        container,
+        attachment,
+        isHeicLike(mime, attachment.name)
+          ? "Превью HEIC недоступно в этом браузере"
+          : ""
+      );
+    };
+    img.src = entry.url;
+    container.appendChild(img);
+  }
+
+  function hydrateAttachment(container, attachment) {
+    var cached = state.blobCache[attachment.path];
+    if (cached && cached.url) {
+      paintAttachment(container, attachment, cached);
+      return;
+    }
+
+    var placeholder = document.createElement("p");
+    placeholder.className = "bubble-attach-status";
+    placeholder.textContent = "Загрузка вложения…";
+    container.appendChild(placeholder);
+
+    fetchAttachmentBlob(attachment.path)
+      .then(function (entry) {
+        if (!container.isConnected) {
+          return;
+        }
+        placeholder.remove();
+        paintAttachment(container, attachment, entry);
+      })
+      .catch(function () {
+        if (!container.isConnected) {
+          return;
+        }
+        placeholder.textContent = "Не удалось загрузить вложение";
+      });
   }
 
   function renderMessages(options) {
@@ -704,22 +1227,33 @@
 
     state.comments.forEach(function (comment) {
       var parsed = parseBotComment(comment.body);
+      var attachments = parseAttachments(comment.body);
+      var visibleText = visibleMessageText(parsed.text, attachments);
       var row = document.createElement("article");
       row.className = "msg-row " + (parsed.incoming ? "in" : "out");
 
       var bubble = document.createElement("div");
-      bubble.className = "bubble";
+      bubble.className = "bubble" + (attachments.length ? " has-media" : "");
 
-      var text = document.createElement("div");
-      text.className = "bubble-text";
-      text.innerHTML = renderMarkdown(parsed.text);
+      attachments.forEach(function (attachment) {
+        var slot = document.createElement("div");
+        slot.className = "bubble-attach";
+        hydrateAttachment(slot, attachment);
+        bubble.appendChild(slot);
+      });
+
+      if (visibleText) {
+        var text = document.createElement("div");
+        text.className = "bubble-text";
+        text.innerHTML = renderMarkdown(visibleText);
+        bubble.appendChild(text);
+      }
 
       var time = document.createElement("time");
       time.className = "msg-time";
       time.dateTime = comment.created_at || "";
       time.textContent = formatTime(comment.created_at);
 
-      bubble.appendChild(text);
       bubble.appendChild(time);
 
       if (parsed.incoming) {
@@ -939,11 +1473,131 @@
       });
   }
 
+  function canSendComposer() {
+    return Boolean((els.composerInput.value.trim() || state.pendingFile) && !state.sending);
+  }
+
   function autoGrow() {
     els.composerInput.style.height = "auto";
     els.composerInput.style.height =
       Math.min(els.composerInput.scrollHeight, 140) + "px";
-    els.sendBtn.disabled = !els.composerInput.value.trim() || state.sending;
+    els.sendBtn.disabled = !canSendComposer();
+    if (els.attachBtn) {
+      els.attachBtn.disabled = state.sending;
+    }
+  }
+
+  function clearPendingFile() {
+    if (state.pendingPreviewUrl) {
+      URL.revokeObjectURL(state.pendingPreviewUrl);
+    }
+    state.pendingFile = null;
+    state.pendingPreviewUrl = "";
+    if (els.attachInput) {
+      els.attachInput.value = "";
+    }
+    if (els.attachPreview) {
+      els.attachPreview.hidden = true;
+    }
+    if (els.attachThumb) {
+      els.attachThumb.hidden = true;
+      els.attachThumb.removeAttribute("src");
+    }
+    autoGrow();
+  }
+
+  function showPendingFile(file) {
+    clearPendingFile();
+    state.pendingFile = file;
+    els.attachName.textContent = file.name || "Файл";
+    els.attachSize.textContent = formatBytes(file.size);
+    els.attachPreview.hidden = false;
+    if (isImageLike(file.type, file.name) && !isHeicLike(file.type, file.name)) {
+      state.pendingPreviewUrl = URL.createObjectURL(file);
+      els.attachThumb.src = state.pendingPreviewUrl;
+      els.attachThumb.hidden = false;
+    } else if (isImageLike(file.type, file.name)) {
+      state.pendingPreviewUrl = URL.createObjectURL(file);
+      els.attachThumb.onload = function () {
+        els.attachThumb.hidden = false;
+      };
+      els.attachThumb.onerror = function () {
+        els.attachThumb.hidden = true;
+      };
+      els.attachThumb.src = state.pendingPreviewUrl;
+    }
+    autoGrow();
+  }
+
+  function onAttachSelected() {
+    var file = els.attachInput.files && els.attachInput.files[0];
+    if (!file) {
+      return;
+    }
+    var mime = file.type || guessMimeFromName(file.name);
+    if (isImageLike(mime, file.name)) {
+      if (file.size > MAX_IMAGE_SOURCE_BYTES) {
+        showChatError("Фото слишком большое. Максимум 30 МБ до сжатия.");
+        els.attachInput.value = "";
+        return;
+      }
+    } else if (file.size > MAX_FILE_BYTES) {
+      showChatError("Файл слишком большой. Максимум 10 МБ.");
+      els.attachInput.value = "";
+      return;
+    }
+    showChatError("");
+    showPendingFile(file);
+  }
+
+  function uploadAttachment(issueNumber, prepared) {
+    var storedName = uniqueAttachmentName(prepared.name, prepared.mime);
+    var path = "attachments/issue-" + issueNumber + "/" + storedName;
+    return prepared.blob.arrayBuffer().then(function (buffer) {
+      return apiFetch("/repos/" + state.repo + "/contents/" + encodeRepoPath(path), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: "Вложение к чату #" + issueNumber,
+          content: arrayBufferToBase64(buffer),
+          branch: state.defaultBranch || "main"
+        })
+      }).then(function (res) {
+        if (res.status === 403 || res.status === 404 || res.status === 401) {
+          throw { status: res.status, kind: "contents-write" };
+        }
+        if (!res.ok) {
+          throw { status: res.status, kind: "contents-write" };
+        }
+        return {
+          path: path,
+          name: prepared.name,
+          mime: prepared.mime,
+          size: prepared.blob.size
+        };
+      });
+    });
+  }
+
+  function buildCommentBody(text, attachment) {
+    var parts = [];
+    if (text) {
+      parts.push(text);
+    }
+    if (attachment) {
+      parts.push("Вложение: " + attachment.name);
+      parts.push(
+        "<!-- portal-attachment " +
+          JSON.stringify({
+            path: attachment.path,
+            name: attachment.name,
+            mime: attachment.mime,
+            size: attachment.size
+          }) +
+          " -->"
+      );
+    }
+    return parts.join("\n\n");
   }
 
   function sendMessage(event) {
@@ -952,29 +1606,49 @@
       return;
     }
     var text = els.composerInput.value.trim();
-    if (!text) {
+    var file = state.pendingFile;
+    if (!text && !file) {
       return;
     }
+    var issueNumber = state.activeIssue.number;
     state.sending = true;
     els.sendBtn.disabled = true;
+    if (els.attachBtn) {
+      els.attachBtn.disabled = true;
+    }
     showChatError("");
     var lastId = state.comments.length
       ? state.comments[state.comments.length - 1].id
       : 0;
 
-    apiFetch("/repos/" + state.repo + "/issues/" + state.activeIssue.number + "/comments", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ body: text })
-    })
-      .then(function (res) {
-        if (!res.ok) {
-          throw { status: res.status };
+    var ready = file ? prepareFileForUpload(file) : Promise.resolve(null);
+
+    ready
+      .then(function (prepared) {
+        if (!prepared) {
+          return null;
         }
-        return res.json();
+        return uploadAttachment(issueNumber, prepared);
+      })
+      .then(function (attachment) {
+        var body = buildCommentBody(text, attachment);
+        return apiFetch("/repos/" + state.repo + "/issues/" + issueNumber + "/comments", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ body: body })
+        }).then(function (res) {
+          if (!res.ok) {
+            throw { status: res.status };
+          }
+          return res.json();
+        });
       })
       .then(function (comment) {
+        if (!state.activeIssue || state.activeIssue.number !== issueNumber) {
+          return;
+        }
         els.composerInput.value = "";
+        clearPendingFile();
         autoGrow();
         state.comments = state.comments.concat([comment]);
         state.commentsEtag = "";
@@ -985,11 +1659,8 @@
         loadIssues({ silent: true });
       })
       .catch(function (err) {
-        var status = err && err.status;
         showChatError(
-          status
-            ? githubErrorMessage(status)
-            : "Не удалось отправить сообщение. Проверьте соединение."
+          userFacingError(err, "Не удалось отправить сообщение. Проверьте соединение.")
         );
       })
       .then(function () {
@@ -1019,6 +1690,8 @@
     state.activeIssue = null;
     state.comments = [];
     state.waitingForReply = false;
+    clearPendingFile();
+    revokeBlobCache();
     els.tokenInput.value = "";
     els.repoInput.value = DEFAULT_REPO;
     setChatOpen(false);
@@ -1057,9 +1730,10 @@
         }
         return res.json();
       })
-      .then(function () {
+      .then(function (repoInfo) {
         state.token = token;
         state.repo = repo;
+        state.defaultBranch = (repoInfo && repoInfo.default_branch) || "main";
         saveSession(token, repo);
         els.tokenInput.value = "";
         enterPortal();
@@ -1110,6 +1784,21 @@
     state.token = token;
     state.repo = parseRepo(repo) || DEFAULT_REPO;
     enterPortal();
+    apiFetch("/repos/" + state.repo)
+      .then(function (res) {
+        if (!res.ok) {
+          return null;
+        }
+        return res.json();
+      })
+      .then(function (repoInfo) {
+        if (repoInfo && repoInfo.default_branch) {
+          state.defaultBranch = repoInfo.default_branch;
+        }
+      })
+      .catch(function () {
+        /* keep default branch fallback */
+      });
   }
 
   function bindEvents() {
@@ -1133,6 +1822,16 @@
     els.backBtn.addEventListener("click", closeChat);
     els.composer.addEventListener("submit", sendMessage);
     els.composerInput.addEventListener("input", autoGrow);
+    els.attachBtn.addEventListener("click", function () {
+      if (!state.sending) {
+        els.attachInput.click();
+      }
+    });
+    els.attachInput.addEventListener("change", onAttachSelected);
+    els.attachClear.addEventListener("click", function () {
+      clearPendingFile();
+      showChatError("");
+    });
     els.composerInput.addEventListener("keydown", function (event) {
       if (event.key === "Enter" && !event.shiftKey) {
         event.preventDefault();
@@ -1154,6 +1853,13 @@
         hideConfirm();
       }
     });
+    try {
+      window.matchMedia("(min-width: 768px)").addEventListener("change", function () {
+        renderChatList();
+      });
+    } catch (err) {
+      /* ignore older browsers */
+    }
     try {
       window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () {
         var stored = null;
@@ -1177,6 +1883,8 @@
     els.backBtn.innerHTML = ICONS.back;
     els.sendBtn.innerHTML = ICONS.send;
     els.logoutBtn.innerHTML = ICONS.logout;
+    els.attachBtn.innerHTML = ICONS.attach;
+    els.attachClear.innerHTML = ICONS.close;
   }
 
   function init() {
