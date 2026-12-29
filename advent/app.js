@@ -78,8 +78,8 @@
     }
     return {
       day: day,
-      title: "Проект №" + day + " — скоро",
-      description: "Название и короткое описание подарка появятся здесь ближе к открытию окошка."
+      title: "Подарок дня " + day,
+      description: "Автор проекта — студия «Каркас Инфо»"
     };
   }
 
@@ -347,8 +347,8 @@
     activeDay = day;
     lastFocus = document.activeElement;
     els.giftDay.textContent = day + " января";
-    els.giftTitle.textContent = gift.title || "Проект №" + day + " — скоро";
-    els.giftDesc.textContent = gift.description || "";
+    els.giftTitle.textContent = gift.title || "Подарок дня " + day;
+    els.giftDesc.textContent = gift.description || "Автор проекта — студия «Каркас Инфо»";
 
     var tg = telegramUrl(day);
     var mx = maxUrl(day);
@@ -358,7 +358,7 @@
       els.giftTgSoon.hidden = true;
     } else {
       els.giftTg.hidden = true;
-      els.giftTgSoon.hidden = false;
+      els.giftTgSoon.hidden = true;
     }
 
     if (mx) {

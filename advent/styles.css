@@ -550,8 +550,18 @@ a {
 }
 
 .legal {
-  min-height: 8px;
   margin-top: 16px;
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+.legal p {
+  margin: 0 0 8px;
+}
+
+.legal p:last-child {
+  margin-bottom: 0;
 }
 
 .modal {
