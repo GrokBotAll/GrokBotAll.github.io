@@ -1040,12 +1040,13 @@ a {
 
 @media (max-width: 767px) {
   .portal.is-chat-open {
-    grid-template-columns: calc(64px + var(--safe-left)) minmax(0, 1fr);
+    --rail-width: 84px;
+    grid-template-columns: calc(var(--rail-width) + var(--safe-left)) minmax(0, 1fr);
   }
 
   .portal.is-chat-open .sidebar {
     display: flex;
-    width: calc(64px + var(--safe-left));
+    width: calc(var(--rail-width) + var(--safe-left));
     padding-left: var(--safe-left);
     border-right: 1px solid var(--separator);
     background: var(--bg-sidebar);
@@ -1053,28 +1054,52 @@ a {
 
   .portal.is-chat-open .sidebar-header,
   .portal.is-chat-open .list-status,
-  .portal.is-chat-open .chat-item-body,
+  .portal.is-chat-open .chat-item-preview,
   .portal.is-chat-open .chat-item-time,
   .portal.is-chat-open .chat-item::after {
     display: none;
   }
 
   .portal.is-chat-open .chat-list {
-    padding: calc(8px + var(--safe-top)) 6px calc(10px + var(--safe-bottom));
+    padding: calc(8px + var(--safe-top)) 4px calc(10px + var(--safe-bottom));
   }
 
   .portal.is-chat-open .chat-item {
     display: flex;
+    flex-direction: column;
     justify-content: center;
     align-items: center;
-    min-height: 52px;
-    padding: 6px 4px;
+    gap: 3px;
+    min-height: 0;
+    padding: 7px 3px 6px;
     border-radius: 16px;
   }
 
   .portal.is-chat-open .chat-item .avatar {
     width: 40px;
     height: 40px;
+  }
+
+  .portal.is-chat-open .chat-item-body {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .portal.is-chat-open .chat-item-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    white-space: normal;
+    overflow-wrap: break-word;
+    word-break: normal;
+    text-align: center;
+    font-size: 0.625rem;
+    font-weight: 560;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+    color: var(--text);
   }
 
   .portal.is-chat-open .chat-item.is-active {
