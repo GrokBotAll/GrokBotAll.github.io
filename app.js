@@ -9,7 +9,57 @@
   var API_ROOT = "https://api.github.com";
   var BOT_RE = /^<!--\s*bot:([^>]+?)\s*-->\s*/;
   var COMMENT_RE = /<!--[\s\S]*?-->/g;
+  var AGENT_ID_RE = /<!--\s*agent_id:\s*([0-9a-fA-F-]{36})\s*-->/;
   var REPO_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+  var avatarSeq = 0;
+
+  var ASSISTANTS = {
+    "66ad0ef0-7d3e-4734-9934-056153933fe1": { shape: "square", color: "black" },
+    "59f8a25d-de5a-4522-a0a5-99c5ac64eb20": { shape: "house", color: "black" },
+    "32b3d1c1-e838-4f38-83e4-3d8ee9669c9f": { shape: "blob", color: "green" },
+    "23925fd7-9848-462f-a6ae-b0a2a8620bd7": { shape: "squircle", color: "gray" },
+    "05f0ebea-b596-4f75-94d6-b2f68b6c53f6": { shape: "tablet", color: "cyan" },
+    "bbdaed3d-500f-40f0-8e36-1dec3a7e742c": { shape: "square", color: "violet" },
+    "43f2fb37-254f-4629-9f09-2ae6eb6b446e": { shape: "pebble", color: "blue" },
+    "c1d99c43-2c0c-41ed-9a09-0221381441b5": { shape: "teardrop", color: "red" },
+    "bd23db63-7bef-4cef-bd77-ce526e845faf": { shape: "squircle", color: "yellow" },
+    "906d834b-e5d0-4b8a-8d91-942c4ec2bdf2": { shape: "cloud", color: "red" },
+    "aaeab234-a814-47bb-93fa-7c1d2635c0a2": { shape: "star", color: "gray" },
+    "fd49439d-54d3-4354-b399-751098e6464e": { shape: "wedge", color: "blue" },
+    "72d80bbd-8215-4377-8119-aae378c6c4a2": { shape: "pebble", color: "blueDeep", eyeTilt: 8 },
+    "69c7a229-a46e-4180-bdc4-f4790a466529": { shape: "blob", color: "black" }
+  };
+
+  var TITLE_TO_ID = {
+    "системан": "66ad0ef0-7d3e-4734-9934-056153933fe1",
+    "прораб": "59f8a25d-de5a-4522-a0a5-99c5ac64eb20",
+    "снабженец": "32b3d1c1-e838-4f38-83e4-3d8ee9669c9f",
+    "юрист": "23925fd7-9848-462f-a6ae-b0a2a8620bd7",
+    "упаковщик telegram-канала": "05f0ebea-b596-4f75-94d6-b2f68b6c53f6",
+    "комментатор": "bbdaed3d-500f-40f0-8e36-1dec3a7e742c",
+    "vk smm: сообщество и канал": "43f2fb37-254f-4629-9f09-2ae6eb6b446e",
+    "тренд-хантер": "c1d99c43-2c0c-41ed-9a09-0221381441b5",
+    "закупщик посевов в telegram и max": "bd23db63-7bef-4cef-bd77-ce526e845faf",
+    "кейсы из отзывов": "906d834b-e5d0-4b8a-8d91-942c4ec2bdf2",
+    "рутина": "aaeab234-a814-47bb-93fa-7c1d2635c0a2",
+    "ton трейдер": "fd49439d-54d3-4354-b399-751098e6464e",
+    "российский прокси": "72d80bbd-8215-4377-8119-aae378c6c4a2",
+    "grok bot": "69c7a229-a46e-4180-bdc4-f4790a466529"
+  };
+
+  var AVATAR_COLORS = {
+    black: { from: "#3A3A3C", to: "#1C1C1E", eyes: "#F5F5F7" },
+    green: { from: "#7CB389", to: "#4F8A62", eyes: "#161618" },
+    gray: { from: "#B0B0B5", to: "#8E8E93", eyes: "#161618" },
+    cyan: { from: "#7EC8D4", to: "#4FA8B8", eyes: "#161618" },
+    violet: { from: "#A898C9", to: "#7D6BA8", eyes: "#161618" },
+    blue: { from: "#7BA7CC", to: "#4E84B0", eyes: "#161618" },
+    blueDeep: { from: "#6A93B8", to: "#3D6A8C", eyes: "#161618" },
+    red: { from: "#E08A8A", to: "#C45C5C", eyes: "#161618" },
+    yellow: { from: "#E2C56A", to: "#C9A43A", eyes: "#161618" }
+  };
+
+  var FALLBACK_COLORS = ["blue", "green", "violet", "cyan", "red", "yellow", "gray"];
 
   var ICONS = {
     themeDark:
@@ -199,9 +249,158 @@
     };
   }
 
-  function avatarLetter(name) {
-    var trimmed = String(name || "").trim();
-    return trimmed ? trimmed.charAt(0).toUpperCase() : "?";
+  function hashString(value) {
+    var hash = 0;
+    var str = String(value || "");
+    for (var i = 0; i < str.length; i += 1) {
+      hash = (hash << 5) - hash + str.charCodeAt(i);
+      hash |= 0;
+    }
+    return Math.abs(hash);
+  }
+
+  function extractAgentId(body) {
+    var match = String(body || "").match(AGENT_ID_RE);
+    return match ? match[1].toLowerCase() : "";
+  }
+
+  function resolveAssistant(issue) {
+    var source = issue || {};
+    var id = extractAgentId(source.body);
+    if (!id) {
+      id = TITLE_TO_ID[String(source.title || "").trim().toLowerCase()] || "";
+    }
+    if (id && ASSISTANTS[id]) {
+      return ASSISTANTS[id];
+    }
+    var name = String(source.title || source.name || "assistant");
+    return {
+      shape: "circle",
+      color: FALLBACK_COLORS[hashString(name) % FALLBACK_COLORS.length]
+    };
+  }
+
+  function shapeMarkup(shape) {
+    if (shape === "square") {
+      return '<rect x="8" y="8" width="48" height="48" rx="12"/>';
+    }
+    if (shape === "squircle") {
+      return '<rect x="7" y="7" width="50" height="50" rx="18"/>';
+    }
+    if (shape === "blob") {
+      return '<path d="M33 7.5c12.4-.4 23.2 7.6 24.4 19.6 1.3 12.6-6.2 24.8-18.6 27.2C26.2 56.8 13.8 50.6 9.6 39.2 5.2 27.2 12.4 13.8 24.2 9.4 27 8.3 30 7.6 33 7.5z"/>';
+    }
+    if (shape === "pebble") {
+      return '<ellipse cx="32" cy="33.5" rx="25.5" ry="20.5"/>';
+    }
+    if (shape === "house") {
+      return '<path d="M32 8.5 53.5 24.2c1.2.9 1.9 2.3 1.9 3.8V51c0 2.5-2 4.5-4.5 4.5h-37.8C10.6 55.5 8.6 53.5 8.6 51V28c0-1.5.7-2.9 1.9-3.8L32 8.5z"/>';
+    }
+    if (shape === "tablet") {
+      return '<rect x="18" y="4.5" width="28" height="55" rx="12"/>';
+    }
+    if (shape === "teardrop") {
+      return '<path d="M32 7.5c0 0 21 20.2 21 33.2 0 10.2-9.2 16.8-21 16.8S11 50.9 11 40.7C11 27.7 32 7.5 32 7.5z"/>';
+    }
+    if (shape === "cloud") {
+      return '<path d="M20.5 44.5c-5.4 0-9.3-3.8-9.3-8.6 0-4.2 2.8-7.6 6.7-8.4.8-6.2 6.1-10.8 12.4-10.8 4.4 0 8.3 2.3 10.4 5.8 1.2-.5 2.5-.8 3.9-.8 5.4 0 9.8 4.2 9.8 9.4 0 .6-.1 1.2-.2 1.8 3.3 1.2 5.6 4.3 5.6 7.9 0 4.7-3.9 8.5-8.8 8.5H20.5z"/>';
+    }
+    if (shape === "star") {
+      return '<path d="M32 8.2 37.6 22.4 53 23.2 41.4 33.2 45.2 48.4 32 40.2 18.8 48.4 22.6 33.2 11 23.2 26.4 22.4Z" stroke-linejoin="round" stroke-linecap="round"/>';
+    }
+    if (shape === "wedge") {
+      return '<path d="M32 9.2 54.2 48.6c1.3 2.3-.4 5.2-3.1 5.2H12.9c-2.7 0-4.4-2.9-3.1-5.2L32 9.2z" stroke-linejoin="round"/>';
+    }
+    return '<circle cx="32" cy="32" r="24"/>';
+  }
+
+  function eyeMarkup(tilt, eyeY) {
+    var angle = typeof tilt === "number" ? tilt : 18;
+    var y = eyeY || 24;
+    return (
+      '<g class="avatar-eyes">' +
+      '<rect x="21.2" y="' +
+      y +
+      '" width="7.2" height="15.4" rx="3.6" transform="rotate(' +
+      angle +
+      " 24.8 " +
+      (y + 7.7) +
+      ')"/>' +
+      '<rect x="35.4" y="' +
+      (y - 1.6) +
+      '" width="7.2" height="15.4" rx="3.6" transform="rotate(' +
+      angle +
+      " 39 " +
+      (y + 6.1) +
+      ')"/>' +
+      "</g>"
+    );
+  }
+
+  function eyesOffset(shape) {
+    if (shape === "house") {
+      return 28;
+    }
+    if (shape === "pebble") {
+      return 25;
+    }
+    if (shape === "cloud") {
+      return 27;
+    }
+    if (shape === "teardrop") {
+      return 28;
+    }
+    if (shape === "wedge") {
+      return 30;
+    }
+    if (shape === "star") {
+      return 26;
+    }
+    return 24;
+  }
+
+  function renderAvatarSvg(spec) {
+    avatarSeq += 1;
+    var gid = "avg" + avatarSeq;
+    var cid = "avc" + avatarSeq;
+    var palette = AVATAR_COLORS[spec.color] || AVATAR_COLORS.gray;
+    var shape = shapeMarkup(spec.shape);
+    return (
+      '<svg viewBox="0 0 64 64" aria-hidden="true">' +
+      "<defs>" +
+      '<radialGradient id="' +
+      gid +
+      '" cx="34%" cy="28%" r="78%">' +
+      '<stop offset="0%" stop-color="' +
+      palette.from +
+      '"/>' +
+      '<stop offset="100%" stop-color="' +
+      palette.to +
+      '"/>' +
+      "</radialGradient>" +
+      '<clipPath id="' +
+      cid +
+      '">' +
+      shape +
+      "</clipPath>" +
+      "</defs>" +
+      '<g fill="url(#' +
+      gid +
+      ')" stroke="url(#' +
+      gid +
+      ')" stroke-width="2.4">' +
+      shape +
+      "</g>" +
+      '<ellipse clip-path="url(#' +
+      cid +
+      ')" cx="24" cy="20" rx="10" ry="6" fill="#FFFFFF" opacity="0.22"/>' +
+      '<g fill="' +
+      palette.eyes +
+      '">' +
+      eyeMarkup(spec.eyeTilt, eyesOffset(spec.shape)) +
+      "</g>" +
+      "</svg>"
+    );
   }
 
   function formatTime(iso) {
@@ -408,8 +607,16 @@
     }, POLL_MS);
   }
 
-  function paintAvatar(node, name) {
-    node.textContent = avatarLetter(name);
+  function paintAvatar(node, issue) {
+    node.textContent = "";
+    node.innerHTML = renderAvatarSvg(resolveAssistant(issue));
+  }
+
+  function paintWaitingAvatar() {
+    var slot = els.waiting.querySelector(".waiting-avatar");
+    if (slot && state.activeIssue) {
+      paintAvatar(slot, state.activeIssue);
+    }
   }
 
   function filteredIssues() {
@@ -449,7 +656,7 @@
 
       var avatar = document.createElement("div");
       avatar.className = "avatar";
-      paintAvatar(avatar, issue.title);
+      paintAvatar(avatar, issue);
 
       var body = document.createElement("div");
       body.className = "chat-item-body";
@@ -500,13 +707,6 @@
       var row = document.createElement("article");
       row.className = "msg-row " + (parsed.incoming ? "in" : "out");
 
-      if (parsed.incoming) {
-        var sender = document.createElement("div");
-        sender.className = "msg-sender";
-        sender.textContent = parsed.name;
-        row.appendChild(sender);
-      }
-
       var bubble = document.createElement("div");
       bubble.className = "bubble";
 
@@ -521,7 +721,26 @@
 
       bubble.appendChild(text);
       bubble.appendChild(time);
-      row.appendChild(bubble);
+
+      if (parsed.incoming) {
+        var msgAvatar = document.createElement("div");
+        msgAvatar.className = "avatar avatar-msg";
+        paintAvatar(msgAvatar, state.activeIssue || { title: parsed.name });
+
+        var stack = document.createElement("div");
+        stack.className = "msg-in-stack";
+
+        var sender = document.createElement("div");
+        sender.className = "msg-sender";
+        sender.textContent = parsed.name;
+
+        stack.appendChild(sender);
+        stack.appendChild(bubble);
+        row.appendChild(msgAvatar);
+        row.appendChild(stack);
+      } else {
+        row.appendChild(bubble);
+      }
       els.messages.appendChild(row);
     });
 
@@ -542,6 +761,7 @@
       state.waitingForReply = false;
       els.waiting.hidden = true;
     } else {
+      paintWaitingAvatar();
       els.waiting.hidden = false;
     }
   }
@@ -573,7 +793,8 @@
     state.waitingForReply = false;
     els.waiting.hidden = true;
     showChatError("");
-    paintAvatar(els.chatAvatar, issue.title);
+    paintAvatar(els.chatAvatar, issue);
+    paintWaitingAvatar();
     els.chatTitle.textContent = issue.title || "Чат";
     els.chatSubtitle.textContent = firstVisibleLine(issue.body);
     setChatOpen(true);
