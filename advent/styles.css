@@ -162,58 +162,73 @@ a {
   height: 100%;
 }
 
-.comet {
+.sleigh {
   position: absolute;
-  top: 7%;
-  right: 10%;
+  top: 3.5%;
+  left: 0;
   z-index: 1;
-  width: 108px;
-  height: 18px;
+  width: 48%;
+  max-width: 188px;
   pointer-events: none;
-  transform: translate3d(-78px, 46px, 0) rotate(-34deg);
-  animation: comet-fly 8s linear infinite;
+  transform: translate3d(8%, 2px, 0);
+  animation: sleigh-fly 12s ease-in-out infinite;
 }
 
-.comet-tail {
-  position: absolute;
-  right: 10px;
-  top: 5px;
-  width: 92px;
-  height: 6px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(186, 220, 255, 0.15) 35%, rgba(255, 244, 214, 0.95));
+.sleigh svg {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
-.comet-core {
-  position: absolute;
-  right: 0;
-  top: 2px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: #fff8e8;
-  box-shadow: 0 0 10px 3px rgba(255, 236, 190, 0.85);
+.sleigh-trail circle {
+  animation: sleigh-spark 1.6s ease-in-out infinite;
 }
 
-@keyframes comet-fly {
+.sleigh-trail circle:nth-child(2) {
+  animation-delay: 0.25s;
+}
+
+.sleigh-trail circle:nth-child(3) {
+  animation-delay: 0.5s;
+}
+
+.sleigh-trail circle:nth-child(4) {
+  animation-delay: 0.75s;
+}
+
+@keyframes sleigh-fly {
   0% {
     opacity: 0;
-    transform: translate3d(28px, -18px, 0) rotate(-34deg);
+    transform: translate3d(-18%, 10px, 0);
   }
-  5% {
+  6% {
     opacity: 1;
   }
-  24% {
+  28% {
     opacity: 1;
-    transform: translate3d(-148px, 92px, 0) rotate(-34deg);
+    transform: translate3d(36%, -10px, 0);
   }
-  32% {
+  50% {
+    opacity: 1;
+    transform: translate3d(86%, 2px, 0);
+  }
+  64% {
     opacity: 0;
-    transform: translate3d(-188px, 118px, 0) rotate(-34deg);
+    transform: translate3d(132%, 10px, 0);
   }
   100% {
     opacity: 0;
-    transform: translate3d(-188px, 118px, 0) rotate(-34deg);
+    transform: translate3d(128%, 12px, 0);
+  }
+}
+
+@keyframes sleigh-spark {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 0.95;
   }
 }
 
@@ -308,6 +323,25 @@ a {
 .window-roof {
   transform: perspective(180px) rotateX(18deg);
   transform-origin: center bottom;
+}
+
+.window-roof .window-glow,
+.window-roof .window-face {
+  inset: 10% 9% 12%;
+}
+
+.window-roof .shutter {
+  top: 10%;
+  height: 78%;
+  width: 41%;
+}
+
+.window-roof .shutter-l {
+  left: 9%;
+}
+
+.window-roof .shutter-r {
+  right: 9%;
 }
 
 .window-roof.is-open .shutter-l {
@@ -703,15 +737,16 @@ html.is-miniapp .page {
   .shutter,
   .window-glow,
   .window-face,
-  .comet,
+  .sleigh,
+  .sleigh-trail circle,
   .tree-light {
     animation: none !important;
     transition: none !important;
   }
 
-  .comet {
+  .sleigh {
     opacity: 1;
-    transform: translate3d(-78px, 46px, 0) rotate(-34deg);
+    transform: translate3d(8%, 2px, 0);
   }
 
   .tree-light {
