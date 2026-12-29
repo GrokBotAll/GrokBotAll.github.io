@@ -154,31 +154,7 @@
 
           <div id="messages" class="messages" role="log" aria-live="polite"></div>
           <div id="waiting-indicator" class="waiting-indicator" hidden>
-            <svg class="mascot mascot-sm" viewBox="0 0 180 180" aria-hidden="true">
-              <defs>
-                <linearGradient id="waitBg" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#2B2B2F"/>
-                  <stop offset="100%" stop-color="#121214"/>
-                </linearGradient>
-                <radialGradient id="waitFace" cx="36%" cy="26%" r="80%">
-                  <stop offset="0%" stop-color="#FFFFFF"/>
-                  <stop offset="46%" stop-color="#E7E7EB"/>
-                  <stop offset="100%" stop-color="#B7B7BE"/>
-                </radialGradient>
-                <clipPath id="waitClip"><rect width="180" height="180" rx="40"/></clipPath>
-              </defs>
-              <g clip-path="url(#waitClip)">
-                <rect width="180" height="180" fill="url(#waitBg)"/>
-                <g class="mascot-float">
-                  <ellipse cx="90" cy="128" rx="74" ry="70" fill="url(#waitFace)"/>
-                  <ellipse cx="68" cy="86" rx="22" ry="12" fill="#FFFFFF" opacity="0.26"/>
-                  <g class="mascot-eyes mascot-eyes-think" fill="#161618">
-                    <g class="mascot-eye"><rect x="62" y="96" width="20" height="44" rx="10" transform="rotate(18 72 118)"/></g>
-                    <g class="mascot-eye mascot-eye-r"><rect x="100" y="90" width="20" height="44" rx="10" transform="rotate(18 110 112)"/></g>
-                  </g>
-                </g>
-              </g>
-            </svg>
+            <div class="avatar avatar-wait waiting-avatar" aria-hidden="true"></div>
             <span>Ожидаю ответ...</span>
           </div>
           <p id="chat-error" class="chat-error" role="alert" hidden></p>
