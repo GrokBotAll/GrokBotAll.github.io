@@ -609,6 +609,8 @@ html.has-whoami .portal {
   justify-content: center;
   background: transparent;
   flex: 0 0 auto;
+  position: relative;
+  overflow: visible;
 }
 
 .avatar svg {
@@ -616,6 +618,29 @@ html.has-whoami .portal {
   height: 100%;
   display: block;
   overflow: visible;
+}
+
+.avatar-primary-badge {
+  position: absolute;
+  right: -7%;
+  bottom: -7%;
+  width: 44%;
+  height: 44%;
+  display: block;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.avatar-primary-badge svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.chat-item .avatar.avatar-primary {
+  width: 50.6px;
+  height: 50.6px;
 }
 
 .avatar-msg {
@@ -709,6 +734,11 @@ html.has-whoami .portal {
 .chat-header .avatar {
   width: 34px;
   height: 34px;
+}
+
+.chat-header .avatar.avatar-primary {
+  width: 37.4px;
+  height: 37.4px;
 }
 
 .chat-header-text {
@@ -1198,6 +1228,11 @@ html.is-keyboard .login-screen {
     height: 40px;
   }
 
+  .portal.is-chat-open .chat-item .avatar.avatar-primary {
+    width: 44px;
+    height: 44px;
+  }
+
   .portal.is-chat-open .chat-item-body {
     width: 100%;
     min-width: 0;
@@ -1277,6 +1312,11 @@ html.is-miniapp .portal.is-chat-open .chat-item {
 html.is-miniapp .portal.is-chat-open .chat-item .avatar {
   width: 40px;
   height: 40px;
+}
+
+html.is-miniapp .portal.is-chat-open .chat-item .avatar.avatar-primary {
+  width: 44px;
+  height: 44px;
 }
 
 html.is-miniapp .portal.is-chat-open .chat-item-body {
