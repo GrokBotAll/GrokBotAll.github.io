@@ -346,7 +346,8 @@
     lid.appendChild(lidRib);
     lid.appendChild(makeSnow("lid-snow"));
     lid.appendChild(makeTwigs());
-    lid.appendChild(makeBow(box));
+    var bow = makeBow(box);
+    lid.appendChild(bow);
 
     var openSnow = makeSnow("open-snow");
 
@@ -363,6 +364,24 @@
     button.appendChild(openSnow);
     button.appendChild(tag);
     return button;
+  }
+
+  function fitBow(wrap) {
+    var svg = wrap && wrap.querySelector("svg");
+    if (!svg || !svg.getBBox) {
+      return;
+    }
+    var bb = svg.getBBox();
+    if (!bb.width || !bb.height) {
+      return;
+    }
+    var pad = 1.2;
+    var vbW = bb.width + pad * 2;
+    var vbH = bb.height + pad * 2;
+    svg.setAttribute("viewBox", (bb.x - pad) + " " + (bb.y - pad) + " " + vbW + " " + vbH);
+    var drawW = 105;
+    wrap.style.width = drawW + "px";
+    wrap.style.height = Math.round(drawW * vbH / vbW) + "px";
   }
 
   function ornamentPair(box) {
@@ -436,7 +455,6 @@
           '<stop offset="1" stop-color="#8a1022"/>' +
         "</radialGradient>" +
       "</defs>" +
-      '<ellipse cx="90" cy="78" rx="62" ry="10" fill="#7a1020" opacity="0.18"/>' +
       '<path d="M78 58 C42 18 8 28 16 58 C8 90 50 98 82 68 Z" fill="url(#' + id + 'L)" stroke="' + stroke + '" stroke-width="' + sw + '" stroke-linejoin="round"/>' +
       '<path d="M102 58 C138 18 172 28 164 58 C172 90 130 98 98 68 Z" fill="url(#' + id + 'R)" stroke="' + stroke + '" stroke-width="' + sw + '" stroke-linejoin="round"/>' +
       '<path d="M34 52 C48 40 64 42 74 54 C62 50 48 52 38 62 Z" fill="#fff" opacity="0.28"/>' +
@@ -527,6 +545,7 @@
     for (var box = 1; box <= count; box += 1) {
       els.grid.appendChild(makeGift(box));
     }
+    Array.prototype.forEach.call(els.grid.querySelectorAll(".bow"), fitBow);
   }
 
   function paintBoxes(state) {
