@@ -343,22 +343,10 @@
     lid.setAttribute("aria-hidden", "true");
     var lidRib = document.createElement("span");
     lidRib.className = "ribbon-v";
-    var bow = document.createElement("span");
-    bow.className = "bow";
-    ["loop loop-l", "loop loop-r"].forEach(function (cls) {
-      var loop = document.createElement("i");
-      loop.className = cls;
-      bow.appendChild(loop);
-    });
-    ["tail tail-l", "tail tail-r", "knot"].forEach(function (cls) {
-      var bit = document.createElement("b");
-      bit.className = cls;
-      bow.appendChild(bit);
-    });
     lid.appendChild(lidRib);
-    lid.appendChild(bow);
-    lid.appendChild(makeTwigs());
     lid.appendChild(makeSnow("lid-snow"));
+    lid.appendChild(makeTwigs());
+    lid.appendChild(makeBow(box));
 
     var openSnow = makeSnow("open-snow");
 
@@ -380,18 +368,18 @@
   function ornamentPair(box) {
     var tone = TONES[(box - 1) % TONES.length];
     var pairs = {
-      red: ["bauble-blue", "star-silver"],
-      blue: ["bauble-red", "bell-red"],
-      green: ["bauble-red", "star-blue"],
-      gold: ["bauble-red", "bauble-blue"],
-      violet: ["bauble-gold", "bell-red"],
-      teal: ["bauble-red", "star-gold"],
-      rose: ["bauble-blue", "cone"],
-      navy: ["bauble-gold", "bell-red"],
-      amber: ["bauble-blue", "star-silver"],
-      pine: ["bauble-red", "bell-gold"]
+      red: ["stocking-green", "bauble-blue"],
+      blue: ["bauble-red", "stocking-gold"],
+      green: ["stocking-red", "star-gold"],
+      gold: ["bauble-blue", "stocking-red"],
+      violet: ["stocking-gold", "star-silver"],
+      teal: ["bauble-red", "stocking-navy"],
+      rose: ["stocking-blue", "star-gold"],
+      navy: ["bauble-gold", "stocking-red"],
+      amber: ["stocking-green", "bauble-blue"],
+      pine: ["star-gold", "stocking-red"]
     };
-    return pairs[tone] || ["bauble-red", "star-silver"];
+    return pairs[tone] || ["stocking-red", "bauble-blue"];
   }
 
   function svgEl(markup, viewBox) {
@@ -407,12 +395,61 @@
     wrap.className = className;
     wrap.setAttribute("aria-hidden", "true");
     wrap.appendChild(svgEl(
-      '<ellipse cx="60" cy="30" rx="52" ry="5" fill="#9eb6d4" opacity="0.45"/>' +
-      '<path d="M6 16c4-10 14-14 24-10 6-8 18-9 26-3 8-7 20-6 27 1 8-4 18-1 22 7 3 6 1 12-4 15-3 6-8 4-12 8-6-3-10 2-16-1-6 4-12-1-18 2-7-4-12 1-18-2-6 3-12-2-16 1-6-4-12-6-15-12z" fill="#fff" stroke="#c5d7ea" stroke-width="1.4"/>' +
-      '<path d="M10 18c8-6 16-5 22-1 8-6 18-5 24 0 7-5 16-4 22 1 6-3 14-2 18 3" fill="none" stroke="#f4f8fc" stroke-width="3" stroke-linecap="round"/>' +
-      '<path d="M28 28c0 5 1 8 0 11M52 27c1 6 0 9 1 12M78 28c0 5 1 8 0 11M98 26c1 5 0 8 1 10" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>' +
-      '<circle cx="28" cy="40" r="2.1" fill="#fff"/><circle cx="53" cy="40" r="2.3" fill="#f7fbff"/><circle cx="78" cy="40" r="2" fill="#fff"/>',
-      "0 0 120 44"
+      '<ellipse cx="100" cy="42" rx="98" ry="7" fill="#9eb6d4" opacity="0.45"/>' +
+      '<path d="M0 24 C3 12 12 7 24 12 C30 2 46 0 58 10 C66 1 84 0 96 10 C106 1 124 2 134 12 C144 3 160 4 170 14 C180 6 192 10 200 22 L200 30 C194 34 188 31 182 36 C174 42 166 35 156 39 C148 45 138 37 128 41 C118 47 108 39 98 43 C88 48 78 40 68 44 C58 48 48 40 38 43 C28 47 18 40 10 42 C4 40 0 34 0 28 Z" fill="#fff" stroke="#c5d7ea" stroke-width="1.6"/>' +
+      '<path d="M8 20 C18 10 30 10 40 16 C50 6 66 6 76 14 C86 6 102 6 112 14 C122 7 138 8 148 16 C158 10 172 12 184 18" fill="none" stroke="#f7fbff" stroke-width="3.6" stroke-linecap="round"/>' +
+      '<path d="M18 38 C18 44 17 48 18 52 M42 40 C43 46 42 50 43 54 M70 39 C70 45 71 49 70 53 M100 41 C101 47 100 51 101 54 M130 39 C130 45 129 49 130 52 M158 38 C159 44 158 48 159 51 M182 34 C182 39 183 43 182 46" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/>' +
+      '<circle cx="18" cy="53" r="2.4" fill="#fff"/><circle cx="43" cy="55" r="2.6" fill="#f7fbff"/><circle cx="70" cy="54" r="2.3" fill="#fff"/><circle cx="101" cy="55" r="2.5" fill="#f7fbff"/><circle cx="130" cy="53" r="2.3" fill="#fff"/><circle cx="159" cy="52" r="2.2" fill="#fff"/><circle cx="182" cy="47" r="2.1" fill="#f7fbff"/>',
+      "0 0 200 58"
+    ));
+    return wrap;
+  }
+
+  function makeBow(box) {
+    var wrap = document.createElement("span");
+    wrap.className = "bow";
+    wrap.setAttribute("aria-hidden", "true");
+    var tone = TONES[(box - 1) % TONES.length];
+    var rim = (tone === "red" || tone === "rose") ? "#f3d27a" : "none";
+    var stroke = rim === "none" ? "none" : rim;
+    var sw = rim === "none" ? "0" : "2.4";
+    var id = "bow" + box;
+    wrap.appendChild(svgEl(
+      "<defs>" +
+        '<linearGradient id="' + id + 'L" x1="0" y1="0" x2="1" y2="1">' +
+          '<stop offset="0" stop-color="#ff7a88"/>' +
+          '<stop offset="0.42" stop-color="#e1263c"/>' +
+          '<stop offset="1" stop-color="#9d1428"/>' +
+        "</linearGradient>" +
+        '<linearGradient id="' + id + 'R" x1="1" y1="0" x2="0" y2="1">' +
+          '<stop offset="0" stop-color="#ff6d7c"/>' +
+          '<stop offset="0.4" stop-color="#d61f36"/>' +
+          '<stop offset="1" stop-color="#8f1224"/>' +
+        "</linearGradient>" +
+        '<linearGradient id="' + id + 'T" x1="0" y1="0" x2="0" y2="1">' +
+          '<stop offset="0" stop-color="#e1263c"/>' +
+          '<stop offset="1" stop-color="#8e1224"/>' +
+        "</linearGradient>" +
+        '<radialGradient id="' + id + 'K" cx="38%" cy="32%" r="70%">' +
+          '<stop offset="0" stop-color="#ff8b96"/>' +
+          '<stop offset="0.55" stop-color="#d61f36"/>' +
+          '<stop offset="1" stop-color="#8a1022"/>' +
+        "</radialGradient>" +
+      "</defs>" +
+      '<ellipse cx="90" cy="78" rx="62" ry="10" fill="#7a1020" opacity="0.18"/>' +
+      '<path d="M78 58 C42 18 8 28 16 58 C8 90 50 98 82 68 Z" fill="url(#' + id + 'L)" stroke="' + stroke + '" stroke-width="' + sw + '" stroke-linejoin="round"/>' +
+      '<path d="M102 58 C138 18 172 28 164 58 C172 90 130 98 98 68 Z" fill="url(#' + id + 'R)" stroke="' + stroke + '" stroke-width="' + sw + '" stroke-linejoin="round"/>' +
+      '<path d="M34 52 C48 40 64 42 74 54 C62 50 48 52 38 62 Z" fill="#fff" opacity="0.28"/>' +
+      '<path d="M146 52 C132 40 116 42 106 54 C118 50 132 52 142 62 Z" fill="#fff" opacity="0.22"/>' +
+      '<path d="M28 64 C40 78 58 82 74 70 C60 78 42 76 30 66 Z" fill="#7a1020" opacity="0.22"/>' +
+      '<path d="M152 64 C140 78 122 82 106 70 C120 78 138 76 150 66 Z" fill="#7a1020" opacity="0.22"/>' +
+      '<path d="M78 70 L58 122 L74 112 L80 128 L90 74 Z" fill="url(#' + id + 'T)" stroke="' + stroke + '" stroke-width="' + sw + '" stroke-linejoin="round"/>' +
+      '<path d="M102 70 L122 122 L106 112 L100 128 L90 74 Z" fill="url(#' + id + 'T)" stroke="' + stroke + '" stroke-width="' + sw + '" stroke-linejoin="round"/>' +
+      '<path d="M70 86 L64 112" stroke="#fff" stroke-opacity="0.28" stroke-width="2.2" stroke-linecap="round"/>' +
+      '<path d="M110 86 L116 112" stroke="#7a1020" stroke-opacity="0.28" stroke-width="2.2" stroke-linecap="round"/>' +
+      '<ellipse cx="90" cy="66" rx="16" ry="13" fill="url(#' + id + 'K)" stroke="' + stroke + '" stroke-width="' + sw + '"/>' +
+      '<ellipse cx="85" cy="61" rx="6" ry="3.4" fill="#fff" opacity="0.38"/>',
+      "0 0 180 132"
     ));
     return wrap;
   }
@@ -442,27 +479,41 @@
       "star-silver": "#e8eef6",
       "star-blue": "#3d7ee0",
       "star-gold": "#f0c65a",
-      "bell-red": "#d7263d",
-      "bell-gold": "#e0b03a",
-      cone: "#8d5a32"
+      "stocking-red": "#d7263d",
+      "stocking-green": "#1f8a58",
+      "stocking-gold": "#d4a017",
+      "stocking-navy": "#1c3f78",
+      "stocking-blue": "#1f5fbf"
     };
     var fill = fills[kind] || "#d7263d";
     var body = "";
+    if (kind.indexOf("stocking") === 0) {
+      wrap.className += " ornament-stocking";
+      body =
+        '<path d="M10 20 h16 v13 c0 3.2 2.2 5.2 5.4 6.2 4.6 1.6 9.4.2 9.6-4.2.2-3.2-2.6-5-6.2-4.8 H28 V20 Z" fill="' + fill + '" stroke="#ffffff" stroke-opacity=".35" stroke-width="1.1"/>' +
+        '<path d="M13 24 h8" stroke="#fff" stroke-opacity=".4" stroke-width="1.5" stroke-linecap="round"/>' +
+        '<path d="M7 15.5 C8.4 11.6 12.2 10 18 10 C23.8 10 27.6 11.6 29 15.5 C29.6 17.2 28.4 18.8 26.6 19 H9.4 C7.6 18.8 6.4 17.2 7 15.5 Z" fill="#f8fbff" stroke="#d7e6f4" stroke-width="0.8"/>' +
+        '<circle cx="10.4" cy="14.6" r="2.1" fill="#fff"/><circle cx="15.2" cy="13.2" r="2.5" fill="#fff"/><circle cx="20.6" cy="13.2" r="2.5" fill="#fff"/><circle cx="25.4" cy="14.6" r="2.1" fill="#fff"/>' +
+        '<path d="M11 16.4 C13.2 17.6 16 17.4 18 16.2 C20 17.4 22.8 17.6 25 16.4" fill="none" stroke="#c9dced" stroke-width="1.1" stroke-linecap="round"/>';
+      wrap.appendChild(svgEl(
+        '<path d="M18 1.2 v6.4" stroke="#f4efe4" stroke-width="1.4"/>' +
+        '<circle cx="18" cy="8.6" r="2.3" fill="none" stroke="#f0c65a" stroke-width="1.5"/>' +
+        body,
+        "0 0 40 50"
+      ));
+      return wrap;
+    }
     if (kind.indexOf("star") === 0) {
-      body = '<path d="M16 16.5 18.2 22h5.6l-4.5 3.3 1.7 5.4L16 27.6l-5 3.1 1.7-5.4L8.2 22h5.6z" fill="' + fill + '" stroke="#fff" stroke-opacity=".35"/>';
-    } else if (kind.indexOf("bell") === 0) {
-      body = '<path d="M10 24c0-5 2.4-8.5 6-8.5s6 3.5 6 8.5v2H10z" fill="' + fill + '"/><rect x="9" y="25.5" width="14" height="2.2" rx="1" fill="#8d6840"/><circle cx="16" cy="30" r="1.5" fill="#5c4030"/>';
-    } else if (kind === "cone") {
-      body = '<path d="M16 15c3.4 2.4 4.8 6.6 3.6 10.6-.8 2.4-2.2 4-3.6 4.6-1.4-.6-2.8-2.2-3.6-4.6-1.2-4 0.2-8.2 3.6-10.6z" fill="#8d5a32"/><path d="M13 20h6M12.6 23.2h6.8M13.4 26.2h5.2" stroke="#6d4324" stroke-width="1"/>';
+      body = '<path d="M18 17.4 20.8 23.8 h6.6 l-5.4 4 2.1 6.4 L18 30.4 l-6.1 3.8 2.1-6.4-5.4-4 h6.6 z" fill="' + fill + '" stroke="#fff" stroke-opacity=".5" stroke-width="1.1"/>';
     } else {
-      body = '<circle cx="16" cy="23" r="8.2" fill="' + fill + '"/><path d="M11.5 19.5c1.8-2 5.4-2.2 7.4-.4" stroke="#fff" stroke-opacity=".55" stroke-width="1.6" fill="none"/>';
+      body = '<circle cx="18" cy="26.4" r="10" fill="' + fill + '" stroke="#fff" stroke-opacity=".32" stroke-width="1.1"/><path d="M12.2 21.8 c2.2-2.6 6.6-2.8 9.2-.4" stroke="#fff" stroke-opacity=".68" stroke-width="2" fill="none"/>';
     }
     wrap.appendChild(svgEl(
-      '<path d="M16 1.5v6" stroke="#f4efe4" stroke-width="1.2"/>' +
-      '<circle cx="16" cy="8.2" r="2.1" fill="none" stroke="#f0c65a" stroke-width="1.3"/>' +
-      '<rect x="13.2" y="10.2" width="5.6" height="3.2" rx="1" fill="#d9c27a"/>' +
+      '<path d="M18 1.2 v6.6" stroke="#f4efe4" stroke-width="1.4"/>' +
+      '<circle cx="18" cy="8.8" r="2.4" fill="none" stroke="#f0c65a" stroke-width="1.5"/>' +
+      '<rect x="14.6" y="11" width="6.8" height="3.8" rx="1.2" fill="#d9c27a"/>' +
       body,
-      "0 0 32 36"
+      "0 0 36 44"
     ));
     return wrap;
   }
