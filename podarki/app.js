@@ -334,6 +334,9 @@
     body.appendChild(ribH);
     body.appendChild(number);
     body.appendChild(owner);
+    ornamentPair(box).forEach(function (kind, index) {
+      body.appendChild(makeOrnament(kind, index));
+    });
 
     var lid = document.createElement("span");
     lid.className = "gift-lid";
@@ -354,13 +357,10 @@
     });
     lid.appendChild(lidRib);
     lid.appendChild(bow);
-    var lidSnow = document.createElement("span");
-    lidSnow.className = "lid-snow";
-    lid.appendChild(lidSnow);
+    lid.appendChild(makeTwigs());
+    lid.appendChild(makeSnow("lid-snow"));
 
-    var openSnow = document.createElement("span");
-    openSnow.className = "open-snow";
-    openSnow.setAttribute("aria-hidden", "true");
+    var openSnow = makeSnow("open-snow");
 
     var tag = document.createElement("span");
     tag.className = "tag";
@@ -374,46 +374,96 @@
     button.appendChild(lid);
     button.appendChild(openSnow);
     button.appendChild(tag);
-    ornamentSet(box).forEach(function (kind, index) {
-      button.appendChild(makeOrnament(kind, index));
-    });
     return button;
   }
 
-  function ornamentSet(box) {
-    var sets = [
-      ["bauble-red"],
-      ["star"],
-      ["cone"],
-      ["bell"],
-      ["bauble-blue", "star"],
-      ["bell", "cone"],
-      ["bauble-gold"],
-      ["star", "bell"],
-      ["cone", "bauble-red"],
-      ["bauble-green", "bell"]
-    ];
-    return sets[(box - 1) % sets.length];
+  function ornamentPair(box) {
+    var tone = TONES[(box - 1) % TONES.length];
+    var pairs = {
+      red: ["bauble-blue", "star-silver"],
+      blue: ["bauble-red", "bell-red"],
+      green: ["bauble-red", "star-blue"],
+      gold: ["bauble-red", "bauble-blue"],
+      violet: ["bauble-gold", "bell-red"],
+      teal: ["bauble-red", "star-gold"],
+      rose: ["bauble-blue", "cone"],
+      navy: ["bauble-gold", "bell-red"],
+      amber: ["bauble-blue", "star-silver"],
+      pine: ["bauble-red", "bell-gold"]
+    };
+    return pairs[tone] || ["bauble-red", "star-silver"];
+  }
+
+  function svgEl(markup, viewBox) {
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", viewBox);
+    svg.setAttribute("aria-hidden", "true");
+    svg.innerHTML = markup;
+    return svg;
+  }
+
+  function makeSnow(className) {
+    var wrap = document.createElement("span");
+    wrap.className = className;
+    wrap.setAttribute("aria-hidden", "true");
+    wrap.appendChild(svgEl(
+      '<ellipse cx="60" cy="30" rx="52" ry="5" fill="#9eb6d4" opacity="0.45"/>' +
+      '<path d="M6 16c4-10 14-14 24-10 6-8 18-9 26-3 8-7 20-6 27 1 8-4 18-1 22 7 3 6 1 12-4 15-3 6-8 4-12 8-6-3-10 2-16-1-6 4-12-1-18 2-7-4-12 1-18-2-6 3-12-2-16 1-6-4-12-6-15-12z" fill="#fff" stroke="#c5d7ea" stroke-width="1.4"/>' +
+      '<path d="M10 18c8-6 16-5 22-1 8-6 18-5 24 0 7-5 16-4 22 1 6-3 14-2 18 3" fill="none" stroke="#f4f8fc" stroke-width="3" stroke-linecap="round"/>' +
+      '<path d="M28 28c0 5 1 8 0 11M52 27c1 6 0 9 1 12M78 28c0 5 1 8 0 11M98 26c1 5 0 8 1 10" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>' +
+      '<circle cx="28" cy="40" r="2.1" fill="#fff"/><circle cx="53" cy="40" r="2.3" fill="#f7fbff"/><circle cx="78" cy="40" r="2" fill="#fff"/>',
+      "0 0 120 44"
+    ));
+    return wrap;
+  }
+
+  function makeTwigs() {
+    var wrap = document.createElement("span");
+    wrap.className = "fir-twigs";
+    wrap.setAttribute("aria-hidden", "true");
+    wrap.appendChild(svgEl(
+      '<path d="M8 22c8-2 14-8 18-16" stroke="#2f6b45" stroke-width="1.6" fill="none"/>' +
+      '<path d="M14 16l-5-1M16 13l4-3M19 10l-4-2M22 8l3-3" stroke="#3f8a5b" stroke-width="1.5" stroke-linecap="round"/>' +
+      '<path d="M52 22c-8-2-14-8-18-16" stroke="#2f6b45" stroke-width="1.6" fill="none"/>' +
+      '<path d="M46 16l5-1M44 13l-4-3M41 10l4-2M38 8l-3-3" stroke="#3f8a5b" stroke-width="1.5" stroke-linecap="round"/>',
+      "0 0 60 26"
+    ));
+    return wrap;
   }
 
   function makeOrnament(kind, index) {
     var wrap = document.createElement("span");
-    wrap.className = "ornament ornament-" + kind + (index ? " ornament-b" : " ornament-a");
+    wrap.className = "ornament " + (index ? "ornament-b" : "ornament-a");
     wrap.setAttribute("aria-hidden", "true");
-    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("viewBox", "0 0 24 28");
-    svg.setAttribute("aria-hidden", "true");
-    var shapes = {
-      "bauble-red": '<path d="M12 3v3" stroke="#d9c27a" stroke-width="1.4"/><circle cx="12" cy="4" r="1.5" fill="#f0c65a"/><circle cx="12" cy="16" r="8" fill="#d7263d"/><path d="M8 13c2-2 6-2 8 0" stroke="#fff" stroke-opacity=".45" stroke-width="1.4" fill="none"/>',
-      "bauble-blue": '<path d="M12 3v3" stroke="#d9c27a" stroke-width="1.4"/><circle cx="12" cy="4" r="1.5" fill="#f0c65a"/><circle cx="12" cy="16" r="8" fill="#2f6fce"/><path d="M8 13c2-2 6-2 8 0" stroke="#fff" stroke-opacity=".45" stroke-width="1.4" fill="none"/>',
-      "bauble-gold": '<path d="M12 3v3" stroke="#d9c27a" stroke-width="1.4"/><circle cx="12" cy="4" r="1.5" fill="#f0c65a"/><circle cx="12" cy="16" r="8" fill="#e0b03a"/><path d="M8 13c2-2 6-2 8 0" stroke="#fff" stroke-opacity=".5" stroke-width="1.4" fill="none"/>',
-      "bauble-green": '<path d="M12 3v3" stroke="#d9c27a" stroke-width="1.4"/><circle cx="12" cy="4" r="1.5" fill="#f0c65a"/><circle cx="12" cy="16" r="8" fill="#2f9e6b"/><path d="M8 13c2-2 6-2 8 0" stroke="#fff" stroke-opacity=".45" stroke-width="1.4" fill="none"/>',
-      star: '<path d="M12 3v3" stroke="#d9c27a" stroke-width="1.4"/><path d="M12 7.2 13.7 12h4.8l-3.9 2.9 1.5 4.7L12 16.8 7.9 19.6l1.5-4.7L5.5 12h4.8z" fill="#f0c65a"/>',
-      cone: '<path d="M12 3v3" stroke="#d9c27a" stroke-width="1.4"/><path d="M12 7c3.2 2.2 4.6 6.2 3.4 10.2-.8 2.4-2.2 4-3.4 4.6-1.2-.6-2.6-2.2-3.4-4.6C7.4 13.2 8.8 9.2 12 7z" fill="#8d5a32"/><path d="M9.2 12.2h5.6M8.8 15.4h6.4M9.6 18.4h4.8" stroke="#6d4324" stroke-width="1"/>',
-      bell: '<path d="M12 3v3" stroke="#d9c27a" stroke-width="1.4"/><path d="M7 16c0-4 2-7 5-7s5 3 5 7v2H7z" fill="#e0b03a"/><rect x="6" y="17.5" width="12" height="2.2" rx="1" fill="#c4921d"/><circle cx="12" cy="22" r="1.6" fill="#8d6840"/>'
+    var fills = {
+      "bauble-blue": "#2f6fce",
+      "bauble-red": "#d7263d",
+      "bauble-gold": "#e0b03a",
+      "star-silver": "#e8eef6",
+      "star-blue": "#3d7ee0",
+      "star-gold": "#f0c65a",
+      "bell-red": "#d7263d",
+      "bell-gold": "#e0b03a",
+      cone: "#8d5a32"
     };
-    svg.innerHTML = shapes[kind] || shapes.star;
-    wrap.appendChild(svg);
+    var fill = fills[kind] || "#d7263d";
+    var body = "";
+    if (kind.indexOf("star") === 0) {
+      body = '<path d="M16 16.5 18.2 22h5.6l-4.5 3.3 1.7 5.4L16 27.6l-5 3.1 1.7-5.4L8.2 22h5.6z" fill="' + fill + '" stroke="#fff" stroke-opacity=".35"/>';
+    } else if (kind.indexOf("bell") === 0) {
+      body = '<path d="M10 24c0-5 2.4-8.5 6-8.5s6 3.5 6 8.5v2H10z" fill="' + fill + '"/><rect x="9" y="25.5" width="14" height="2.2" rx="1" fill="#8d6840"/><circle cx="16" cy="30" r="1.5" fill="#5c4030"/>';
+    } else if (kind === "cone") {
+      body = '<path d="M16 15c3.4 2.4 4.8 6.6 3.6 10.6-.8 2.4-2.2 4-3.6 4.6-1.4-.6-2.8-2.2-3.6-4.6-1.2-4 0.2-8.2 3.6-10.6z" fill="#8d5a32"/><path d="M13 20h6M12.6 23.2h6.8M13.4 26.2h5.2" stroke="#6d4324" stroke-width="1"/>';
+    } else {
+      body = '<circle cx="16" cy="23" r="8.2" fill="' + fill + '"/><path d="M11.5 19.5c1.8-2 5.4-2.2 7.4-.4" stroke="#fff" stroke-opacity=".55" stroke-width="1.6" fill="none"/>';
+    }
+    wrap.appendChild(svgEl(
+      '<path d="M16 1.5v6" stroke="#f4efe4" stroke-width="1.2"/>' +
+      '<circle cx="16" cy="8.2" r="2.1" fill="none" stroke="#f0c65a" stroke-width="1.3"/>' +
+      '<rect x="13.2" y="10.2" width="5.6" height="3.2" rx="1" fill="#d9c27a"/>' +
+      body,
+      "0 0 32 36"
+    ));
     return wrap;
   }
 
