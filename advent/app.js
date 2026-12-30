@@ -5,6 +5,37 @@
   var OPENED_KEY = "advent.opened.v1";
   var SOUND_KEY = "advent.sound.v1";
   var audioCtx = null;
+  var masterGain = null;
+  var compressor = null;
+  var silentAudio = null;
+  var activeNodes = [];
+  var melodyTimer = null;
+  var loopTimer = null;
+  var melodyPlaying = false;
+  var introPlayed = false;
+  var melodyVolume = 0.15;
+  var loopPauseMs = 1000;
+  var NOTE = {
+    G4: 392.0,
+    A4: 440.0,
+    B4: 493.88,
+    C5: 523.25,
+    D5: 587.33,
+    E5: 659.25,
+    F5: 698.46
+  };
+  var MELODY = [
+    ["G4", 1],
+    ["C5", 0.5], ["C5", 0.5], ["D5", 1], ["C5", 1], ["B4", 1],
+    ["A4", 1], ["A4", 1], ["A4", 1],
+    ["D5", 1], ["D5", 0.5], ["E5", 0.5], ["D5", 1], ["C5", 1],
+    ["B4", 1], ["G4", 1], ["G4", 1],
+    ["E5", 1], ["E5", 0.5], ["F5", 0.5], ["E5", 1], ["D5", 1],
+    ["C5", 1], ["A4", 1], ["G4", 1],
+    ["A4", 1], ["D5", 1], ["B4", 1],
+    ["C5", 2]
+  ];
+  var BEAT = 0.29;
   var MONTHS = [
     "января",
     "февраля",
@@ -32,6 +63,7 @@
   var VIEW_W = 420;
   var VIEW_H = 460;
   var BOT_RE = /^[A-Za-z0-9_]{3,64}$/;
+  var GIFT_TONES = ["red", "blue", "green", "gold", "violet", "teal", "rose", "navy"];
 
   var messengerKind = "";
   var messengerApp = null;
@@ -173,6 +205,11 @@
     return date.d + " " + MONTHS[date.m - 1];
   }
 
+  function shortOpenDate(day) {
+    var date = openDateForDay(day);
+    return date.d + " " + MONTHS[date.m - 1].slice(0, 3);
+  }
+
   function isDayOpen(day) {
     if (isPreview()) {
       return true;
@@ -299,6 +336,19 @@
     } catch (err) {
       /* ignore quota / private mode */
     }
+    if (!on) {
+      stopAllSound();
+      stopSilentAudio();
+      if (masterGain) {
+        masterGain.gain.value = 0;
+      }
+    } else {
+      unlockFromGesture();
+      if (masterGain) {
+        masterGain.gain.value = 1;
+      }
+      startMelodyLoop();
+    }
     syncSoundButton();
   }
 
@@ -312,32 +362,273 @@
     els.soundToggle.setAttribute("aria-label", on ? "Выключить звук" : "Включить звук");
   }
 
-  function unlockAudio() {
+  function silentWavUri() {
+    var samples = 800;
+    var buffer = new ArrayBuffer(44 + samples);
+    var view = new DataView(buffer);
+    function write(offset, text) {
+      for (var i = 0; i < text.length; i += 1) {
+        view.setUint8(offset + i, text.charCodeAt(i));
+      }
+    }
+    write(0, "RIFF");
+    view.setUint32(4, 36 + samples, true);
+    write(8, "WAVE");
+    write(12, "fmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, 8000, true);
+    view.setUint32(28, 8000, true);
+    view.setUint16(32, 1, true);
+    view.setUint16(34, 8, true);
+    write(36, "data");
+    view.setUint32(40, samples, true);
+    for (var s = 0; s < samples; s += 1) {
+      view.setUint8(44 + s, 128);
+    }
+    var bytes = new Uint8Array(buffer);
+    var binary = "";
+    for (var b = 0; b < bytes.length; b += 1) {
+      binary += String.fromCharCode(bytes[b]);
+    }
+    return "data:audio/wav;base64," + btoa(binary);
+  }
+
+  function ensureSilentAudio() {
+    if (silentAudio) {
+      return silentAudio;
+    }
+    silentAudio = document.createElement("audio");
+    silentAudio.setAttribute("playsinline", "");
+    silentAudio.setAttribute("webkit-playsinline", "");
+    silentAudio.loop = true;
+    silentAudio.preload = "auto";
+    silentAudio.src = silentWavUri();
+    silentAudio.setAttribute("aria-hidden", "true");
+    return silentAudio;
+  }
+
+  function playSilentAudio() {
+    var audio = ensureSilentAudio();
+    var playPromise = audio.play();
+    if (playPromise && playPromise.catch) {
+      playPromise.catch(function () {});
+    }
+  }
+
+  function stopSilentAudio() {
+    if (!silentAudio) {
+      return;
+    }
+    try {
+      silentAudio.pause();
+    } catch (err) {}
+  }
+
+  function contextNeedsUnlock() {
+    return !audioCtx || audioCtx.state === "suspended" || audioCtx.state === "interrupted";
+  }
+
+  function playSilentBuffer(ctx) {
+    var buffer = ctx.createBuffer(1, 1, ctx.sampleRate || 22050);
+    var source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(ctx.destination);
+    source.start(0);
+  }
+
+  function ensureAudioGraph() {
     var Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) {
       return null;
     }
+    if (navigator.audioSession) {
+      navigator.audioSession.type = "playback";
+    }
     if (!audioCtx) {
       audioCtx = new Ctx();
-    }
-    if (audioCtx.state === "suspended") {
-      audioCtx.resume();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = soundEnabled() ? 1 : 0;
+      compressor = audioCtx.createDynamicsCompressor();
+      compressor.threshold.value = -18;
+      compressor.knee.value = 12;
+      compressor.ratio.value = 4;
+      compressor.attack.value = 0.003;
+      compressor.release.value = 0.18;
+      masterGain.connect(compressor);
+      compressor.connect(audioCtx.destination);
+      audioCtx.addEventListener("statechange", function () {
+        if (audioCtx.state === "running" && soundEnabled() && document.visibilityState === "visible") {
+          startMelodyLoop();
+        }
+      });
     }
     return audioCtx;
+  }
+
+  function unlockFromGesture() {
+    var ctx = ensureAudioGraph();
+    if (!ctx) {
+      return null;
+    }
+    if (ctx.state === "suspended" || ctx.state === "interrupted") {
+      ctx.resume();
+    }
+    try {
+      playSilentBuffer(ctx);
+    } catch (err) {}
+    playSilentAudio();
+    return ctx;
+  }
+
+  function trackNode(node) {
+    activeNodes.push(node);
+    return node;
+  }
+
+  function releaseNode(node) {
+    var index = activeNodes.indexOf(node);
+    if (index !== -1) {
+      activeNodes.splice(index, 1);
+    }
+    try {
+      node.disconnect();
+    } catch (err) {}
+  }
+
+  function stopAllSound() {
+    window.clearTimeout(melodyTimer);
+    window.clearTimeout(loopTimer);
+    melodyTimer = null;
+    loopTimer = null;
+    melodyPlaying = false;
+    activeNodes.forEach(function (node) {
+      try {
+        node.stop();
+      } catch (err) {}
+      try {
+        node.disconnect();
+      } catch (err) {}
+    });
+    activeNodes = [];
+  }
+
+  function playBell(ctx, dest, freq, start, duration, volume) {
+    var partials = [
+      { ratio: 1, gain: 1 },
+      { ratio: 2.01, gain: 0.28 },
+      { ratio: 3.02, gain: 0.08 }
+    ];
+    partials.forEach(function (partial) {
+      var osc = trackNode(ctx.createOscillator());
+      var gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq * partial.ratio, start);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, volume * partial.gain), start + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+      osc.connect(gain);
+      gain.connect(dest);
+      osc.onended = function () {
+        releaseNode(osc);
+        try {
+          gain.disconnect();
+        } catch (err) {}
+      };
+      osc.start(start);
+      osc.stop(start + duration + 0.02);
+    });
+  }
+
+  function scheduleMelody(ctx, dest, startAt) {
+    var time = startAt;
+    MELODY.forEach(function (item) {
+      var duration = item[1] * BEAT;
+      playBell(ctx, dest, NOTE[item[0]], time, Math.max(0.42, duration * 0.92), melodyVolume);
+      time += duration;
+    });
+    return time - startAt;
+  }
+
+  function playMelody() {
+    if (!soundEnabled() || melodyPlaying || document.visibilityState !== "visible") {
+      return false;
+    }
+    var ctx = audioCtx;
+    if (!ctx || !masterGain || ctx.state !== "running") {
+      return false;
+    }
+    melodyPlaying = true;
+    var length = scheduleMelody(ctx, masterGain, ctx.currentTime + 0.02);
+    window.clearTimeout(melodyTimer);
+    melodyTimer = window.setTimeout(function () {
+      melodyPlaying = false;
+      melodyTimer = null;
+      if (!soundEnabled() || document.visibilityState !== "visible") {
+        return;
+      }
+      window.clearTimeout(loopTimer);
+      loopTimer = window.setTimeout(function () {
+        loopTimer = null;
+        startMelodyLoop();
+      }, loopPauseMs);
+    }, Math.ceil(length * 1000) + 80);
+    return true;
+  }
+
+  function startMelodyLoop() {
+    if (!soundEnabled() || document.visibilityState !== "visible") {
+      return;
+    }
+    if (!audioCtx || audioCtx.state !== "running") {
+      return;
+    }
+    if (melodyPlaying || loopTimer) {
+      return;
+    }
+    if (playMelody()) {
+      introPlayed = true;
+    }
+  }
+
+  function onAudioGesture(event) {
+    if (!contextNeedsUnlock() && introPlayed && melodyPlaying) {
+      return;
+    }
+    unlockFromGesture();
+    var target = event.target;
+    if (target && target.closest && target.closest("#sound-toggle")) {
+      return;
+    }
+    if (audioCtx && audioCtx.state === "running") {
+      startMelodyLoop();
+    } else if (audioCtx && audioCtx.resume) {
+      audioCtx.resume().then(function () {
+        startMelodyLoop();
+      }).catch(function () {});
+    }
+  }
+
+  function tryStartOnLoad() {
+    var ctx = ensureAudioGraph();
+    if (ctx && ctx.state === "running") {
+      startMelodyLoop();
+    }
   }
 
   function playChime() {
     if (!soundEnabled()) {
       return;
     }
-    var ctx = unlockAudio();
-    if (!ctx) {
+    var ctx = unlockFromGesture();
+    if (!ctx || !masterGain) {
       return;
     }
     var now = ctx.currentTime;
     var notes = [784, 988, 1174.7];
     notes.forEach(function (freq, index) {
-      var osc = ctx.createOscillator();
+      var osc = trackNode(ctx.createOscillator());
       var gain = ctx.createGain();
       var start = now + index * 0.14;
       osc.type = "sine";
@@ -346,7 +637,13 @@
       gain.gain.exponentialRampToValueAtTime(0.038, start + 0.025);
       gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.52);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(masterGain);
+      osc.onended = function () {
+        releaseNode(osc);
+        try {
+          gain.disconnect();
+        } catch (err) {}
+      };
       osc.start(start);
       osc.stop(start + 0.56);
     });
@@ -356,12 +653,12 @@
     if (!soundEnabled()) {
       return;
     }
-    var ctx = unlockAudio();
-    if (!ctx) {
+    var ctx = unlockFromGesture();
+    if (!ctx || !masterGain) {
       return;
     }
     var now = ctx.currentTime;
-    var osc = ctx.createOscillator();
+    var osc = trackNode(ctx.createOscillator());
     var gain = ctx.createGain();
     osc.type = "triangle";
     osc.frequency.setValueAtTime(148, now);
@@ -369,7 +666,13 @@
     gain.gain.setValueAtTime(0.07, now);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.15);
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(masterGain);
+    osc.onended = function () {
+      releaseNode(osc);
+      try {
+        gain.disconnect();
+      } catch (err) {}
+    };
     osc.start(now);
     osc.stop(now + 0.16);
 
@@ -379,7 +682,7 @@
     for (var i = 0; i < length; i += 1) {
       data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 2.4);
     }
-    var noise = ctx.createBufferSource();
+    var noise = trackNode(ctx.createBufferSource());
     var filter = ctx.createBiquadFilter();
     var noiseGain = ctx.createGain();
     noise.buffer = buffer;
@@ -389,43 +692,38 @@
     noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.07);
     noise.connect(filter);
     filter.connect(noiseGain);
-    noiseGain.connect(ctx.destination);
+    noiseGain.connect(masterGain);
+    noise.onended = function () {
+      releaseNode(noise);
+      try {
+        filter.disconnect();
+        noiseGain.disconnect();
+      } catch (err) {}
+    };
     noise.start(now);
   }
 
-  function burstSparks(button) {
-    if (prefersReducedMotion()) {
+  function burstConfetti(button) {
+    if (prefersReducedMotion() || !button) {
       return;
     }
-    var burst = document.createElement("span");
-    burst.className = "spark-burst";
-    burst.setAttribute("aria-hidden", "true");
-    var spots = [
-      [-22, -24],
-      [20, -26],
-      [-28, -8],
-      [26, -10],
-      [-14, -32],
-      [12, -34],
-      [-24, 12],
-      [22, 14],
-      [0, -38],
-      [6, 18]
-    ];
-    spots.forEach(function (spot, index) {
-      var spark = document.createElement("span");
-      spark.className = index % 3 === 0 ? "spark spark-snow" : "spark";
-      spark.style.setProperty("--dx", spot[0] + "px");
-      spark.style.setProperty("--dy", spot[1] + "px");
-      spark.style.animationDelay = index * 0.02 + "s";
-      burst.appendChild(spark);
-    });
-    button.appendChild(burst);
-    setTimeout(function () {
-      if (burst.parentNode) {
-        burst.parentNode.removeChild(burst);
-      }
-    }, 860);
+    var rect = button.getBoundingClientRect();
+    var colors = ["#d7263d", "#f0c65a", "#2f9e6b", "#3d7ee0", "#ffffff"];
+    for (var i = 0; i < 16; i += 1) {
+      var bit = document.createElement("span");
+      bit.className = "confetti";
+      bit.style.left = rect.left + rect.width / 2 + "px";
+      bit.style.top = rect.top + rect.height / 3 + "px";
+      bit.style.background = colors[i % colors.length];
+      bit.style.setProperty("--dx", Math.round((Math.random() - 0.5) * 120) + "px");
+      bit.style.setProperty("--dy", Math.round(-30 - Math.random() * 90) + "px");
+      document.body.appendChild(bit);
+      window.setTimeout(function (node) {
+        if (node.parentNode) {
+          node.parentNode.removeChild(node);
+        }
+      }, 900, bit);
+    }
   }
 
   function lockSvg() {
@@ -448,13 +746,13 @@
 
   function defaultHint() {
     if (isPreview()) {
-      return "Предпросмотр: нажмите любое окошко";
+      return "Предпросмотр: нажмите любую коробку";
     }
     var day = nextLockedDay();
     if (!day) {
-      return "Все окошки уже открыты";
+      return "Все подарки уже открыты";
     }
-    return "Окошко " + day + " откроется " + formatOpenDate(day);
+    return "Подарок " + day + " откроется " + formatOpenDate(day);
   }
 
   function placeWindow(button, slot) {
@@ -480,30 +778,31 @@
       btn.setAttribute(
         "aria-label",
         open
-          ? "Окошко " + slot.day + " января, открыто"
-          : "Окошко " + slot.day + ", откроется " + formatOpenDate(slot.day)
+          ? "Подарок " + slot.day + " января, открыт"
+          : "Подарок " + slot.day + ", откроется " + formatOpenDate(slot.day)
       );
       placeWindow(btn, slot);
+      btn.classList.add("tone-" + GIFT_TONES[(slot.day - 1) % GIFT_TONES.length]);
 
-      var glow = document.createElement("span");
-      glow.className = "window-glow";
-      var left = document.createElement("span");
-      left.className = "shutter shutter-l";
-      var right = document.createElement("span");
-      right.className = "shutter shutter-r";
-      var face = document.createElement("span");
-      face.className = "window-face";
-      face.innerHTML =
+      var body = document.createElement("span");
+      body.className = "gift-body";
+      body.innerHTML =
+        '<span class="ribbon-v"></span>' +
+        '<span class="ribbon-h"></span>' +
+        '<span class="gift-charms" aria-hidden="true"><i></i><i></i><i></i></span>' +
         (open ? "" : lockSvg()) +
-        '<span class="day-num">' +
-        slot.day +
-        "</span>" +
-        (open ? "" : '<span class="open-when">' + formatOpenDate(slot.day) + "</span>");
+        '<span class="day-num">' + slot.day + "</span>" +
+        '<span class="open-when">' + shortOpenDate(slot.day) + "</span>";
 
-      btn.appendChild(glow);
-      btn.appendChild(left);
-      btn.appendChild(right);
-      btn.appendChild(face);
+      var lid = document.createElement("span");
+      lid.className = "gift-lid";
+      lid.innerHTML =
+        '<span class="ribbon-v"></span>' +
+        '<span class="lid-snow" aria-hidden="true"></span>' +
+        '<span class="bow" aria-hidden="true"><i></i><i></i><b></b></span>';
+
+      btn.appendChild(body);
+      btn.appendChild(lid);
       btn.addEventListener("click", function () {
         onWindowClick(slot.day, btn);
       });
@@ -552,7 +851,7 @@
 
     button.classList.add("is-opening");
     markOpened(day);
-    burstSparks(button);
+    burstConfetti(button);
     buzz(16);
     playChime();
     var delay = prefersReducedMotion() ? 180 : 780;
@@ -884,11 +1183,7 @@
   function bindEvents() {
     if (els.soundToggle) {
       els.soundToggle.addEventListener("click", function () {
-        var next = !soundEnabled();
-        setSoundEnabled(next);
-        if (next) {
-          unlockAudio();
-        }
+        setSoundEnabled(!soundEnabled());
       });
     }
     els.giftClose.addEventListener("click", closeGift);
@@ -902,10 +1197,24 @@
         closeGift();
       }
     });
+    document.addEventListener("touchend", onAudioGesture, true);
+    document.addEventListener("click", onAudioGesture, true);
+    document.addEventListener("keydown", onAudioGesture, true);
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "visible") {
         renderWindows();
         scheduleMidnightRefresh();
+        if (audioCtx && (audioCtx.state === "suspended" || audioCtx.state === "interrupted")) {
+          introPlayed = false;
+        } else if (soundEnabled()) {
+          startMelodyLoop();
+        }
+      } else {
+        stopAllSound();
+        stopSilentAudio();
+        if (audioCtx && audioCtx.state === "running") {
+          audioCtx.suspend();
+        }
       }
     });
   }
@@ -925,6 +1234,7 @@
     showHint("");
     bindEvents();
     bindLinks();
+    tryStartOnLoad();
     scheduleMidnightRefresh();
     notifyMessengerReady();
   }
