@@ -25,6 +25,9 @@
   var busy = false;
   var game = null;
   var pollTimer = null;
+  var clockTimer = null;
+  var clockOffset = 0;
+  var lockWasActive = false;
   var els = {};
 
   var NOTE = {
@@ -788,11 +791,134 @@
     }
   }
 
+  function configOpensAt() {
+    var config = window.PODARKI_CONFIG || {};
+    return String(config.OPENS_AT || "2026-12-31T21:01:00Z");
+  }
+
+  function opensAtMs(state) {
+    var raw = state && state.opensAt ? String(state.opensAt) : configOpensAt();
+    var parsed = Date.parse(raw);
+    if (isNaN(parsed)) {
+      parsed = Date.parse(configOpensAt());
+    }
+    return parsed;
+  }
+
+  function serverNow() {
+    return Date.now() + clockOffset;
+  }
+
+  function syncClock(state) {
+    if (!state || !state.now) {
+      return;
+    }
+    var parsed = Date.parse(state.now);
+    if (!isNaN(parsed)) {
+      clockOffset = parsed - Date.now();
+    }
+  }
+
+  function registrationLocked(state) {
+    if (state && state.locked === true) {
+      return true;
+    }
+    return serverNow() < opensAtMs(state);
+  }
+
+  function pad2(value) {
+    return (value < 10 ? "0" : "") + value;
+  }
+
+  function renderCountdown() {
+    var left = Math.max(0, opensAtMs(game) - serverNow());
+    var total = Math.floor(left / 1000);
+    var days = Math.floor(total / 86400);
+    var hours = Math.floor((total % 86400) / 3600);
+    var mins = Math.floor((total % 3600) / 60);
+    var secs = total % 60;
+    els.cdDays.textContent = pad2(days);
+    els.cdHours.textContent = pad2(hours);
+    els.cdMins.textContent = pad2(mins);
+    els.cdSecs.textContent = pad2(secs);
+    return left;
+  }
+
+  function setLinkStatus(kind) {
+    if (!els.linkStatus) {
+      return;
+    }
+    els.linkStatus.classList.remove("is-ok", "is-bad");
+    if (kind === "ok") {
+      els.linkStatus.textContent = "✅ Связь с игрой есть, у тебя всё заработает";
+      els.linkStatus.classList.add("is-ok");
+      els.linkRetry.hidden = true;
+      return;
+    }
+    if (kind === "bad") {
+      els.linkStatus.textContent = "⚠️ Нет связи с сервером игры. Попробуй другую сеть";
+      els.linkStatus.classList.add("is-bad");
+      els.linkRetry.hidden = false;
+      return;
+    }
+    els.linkStatus.textContent = "Проверяем связь с игрой…";
+    els.linkRetry.hidden = true;
+  }
+
+  function showLockScreen() {
+    lockWasActive = true;
+    document.body.classList.add("is-locked");
+    els.lead.hidden = true;
+    els.lockPanel.hidden = false;
+    els.offlinePanel.hidden = true;
+    els.registerPanel.hidden = true;
+    els.waitPanel.hidden = true;
+    els.latePanel.hidden = true;
+    els.playPanel.hidden = true;
+    els.resultsPanel.hidden = true;
+    els.grid.hidden = false;
+    renderCountdown();
+    renderGrid(6);
+    paintBoxes({ phase: "lobby", players: [] });
+  }
+
+  function showOffline() {
+    els.lead.hidden = false;
+    els.lead.textContent = "Не удаётся связаться с игрой.";
+    els.lockPanel.hidden = true;
+    els.offlinePanel.hidden = false;
+    els.registerPanel.hidden = true;
+    els.waitPanel.hidden = true;
+    els.latePanel.hidden = true;
+    els.playPanel.hidden = true;
+    els.resultsPanel.hidden = true;
+    els.grid.hidden = true;
+  }
+
+  function tickLock() {
+    if (!registrationLocked(game)) {
+      if (lockWasActive) {
+        lockWasActive = false;
+        requestState().catch(function () {
+          showOffline();
+        });
+      }
+      return;
+    }
+    if (!els.lockPanel.hidden) {
+      renderCountdown();
+    }
+  }
+
   function showScreen(state) {
     var phase = state && state.phase;
     var me = state && state.me;
     var registered = !!(me && me.name);
     els.privacyNote.textContent = privacyText(state);
+    document.body.classList.remove("is-locked");
+    els.lead.hidden = false;
+    els.lockPanel.hidden = true;
+    els.offlinePanel.hidden = true;
 
     els.registerPanel.hidden = true;
     els.waitPanel.hidden = true;
@@ -800,6 +926,12 @@
     els.playPanel.hidden = true;
     els.resultsPanel.hidden = true;
     els.grid.hidden = true;
+
+    if (registrationLocked(state)) {
+      showLockScreen();
+      return;
+    }
+    lockWasActive = false;
 
     if (phase === "play" && !registered) {
       els.lead.textContent = "Игра уже началась";
@@ -841,6 +973,7 @@
   }
 
   function applyState(state) {
+    syncClock(state);
     game = state;
     showScreen(state);
   }
@@ -849,9 +982,28 @@
     return data && data.error ? String(data.error) : "";
   }
 
+  function fetchWithTimeout(url, options) {
+    var controller = new AbortController();
+    var timer = window.setTimeout(function () {
+      controller.abort();
+    }, 8000);
+    var opts = options || {};
+    opts.signal = controller.signal;
+    return fetch(url, opts).then(function (response) {
+      window.clearTimeout(timer);
+      return response;
+    }, function (error) {
+      window.clearTimeout(timer);
+      throw error;
+    });
+  }
+
   function requestState() {
+    if (registrationLocked(game) && els.linkStatus && els.linkRetry.hidden && els.linkStatus.textContent !== "✅ Связь с игрой есть, у тебя всё заработает") {
+      setLinkStatus("check");
+    }
     var token = deviceToken();
-    return fetch(apiBase() + "/state?token=" + encodeURIComponent(token), { method: "GET" })
+    return fetchWithTimeout(apiBase() + "/state?token=" + encodeURIComponent(token), { method: "GET" })
       .then(function (response) {
         if (!response.ok) {
           throw new Error("state");
@@ -860,8 +1012,20 @@
       })
       .then(function (state) {
         applyState(state);
+        setLinkStatus("ok");
         return state;
       });
+  }
+
+  function handleStateFailure() {
+    if (registrationLocked(game)) {
+      showLockScreen();
+      setLinkStatus("bad");
+      return;
+    }
+    if (!game) {
+      showOffline();
+    }
   }
 
   function registerName() {
@@ -877,7 +1041,7 @@
     els.registerButton.disabled = true;
     setStatus("");
     var token = deviceToken();
-    fetch(apiBase() + "/register", {
+    fetchWithTimeout(apiBase() + "/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ token: token, name: name })
@@ -903,13 +1067,15 @@
         requestState().catch(function () {});
       } else if (code === "bad_name") {
         setStatus("Имя должно быть от 1 до 20 символов");
+      } else if (code === "too_early") {
+        showLockScreen();
       } else {
         setStatus("Не получилось, нажми ещё раз");
       }
     }).catch(function () {
       busy = false;
       els.registerButton.disabled = false;
-      setStatus("Не получилось, нажми ещё раз");
+      setStatus("Не удаётся связаться с игрой. Проверь интернет и попробуй ещё раз");
     });
   }
 
@@ -921,7 +1087,7 @@
     setStatus("");
     paintBoxes(game);
     var token = deviceToken();
-    fetch(apiBase() + "/claim", {
+    fetchWithTimeout(apiBase() + "/claim", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ token: token, box: box })
@@ -1025,7 +1191,9 @@
     window.clearTimeout(pollTimer);
     pollTimer = window.setTimeout(function () {
       if (document.visibilityState === "visible" && !busy) {
-        requestState().catch(function () {});
+        requestState().catch(function () {
+          handleStateFailure();
+        });
       }
       schedulePoll();
     }, POLL_MS);
@@ -1034,6 +1202,15 @@
   function cache() {
     els.lead = $("lead");
     els.status = $("status");
+    els.lockPanel = $("lock-panel");
+    els.linkStatus = $("link-status");
+    els.linkRetry = $("link-retry");
+    els.offlinePanel = $("offline-panel");
+    els.retryButton = $("retry-button");
+    els.cdDays = $("cd-days");
+    els.cdHours = $("cd-hours");
+    els.cdMins = $("cd-mins");
+    els.cdSecs = $("cd-secs");
     els.registerPanel = $("register-panel");
     els.nameInput = $("name-input");
     els.registerButton = $("register-button");
@@ -1061,11 +1238,27 @@
     syncSoundButton();
     startGarland();
     startSnow();
+    if (registrationLocked(null)) {
+      showLockScreen();
+      setLinkStatus("check");
+    }
     requestState().catch(function () {
-      setStatus("Не получилось, нажми ещё раз");
+      handleStateFailure();
     });
     schedulePoll();
+    clockTimer = window.setInterval(tickLock, 250);
 
+    els.retryButton.addEventListener("click", function () {
+      requestState().catch(function () {
+        handleStateFailure();
+      });
+    });
+    els.linkRetry.addEventListener("click", function () {
+      setLinkStatus("check");
+      requestState().catch(function () {
+        handleStateFailure();
+      });
+    });
     els.registerButton.addEventListener("click", registerName);
     els.nameInput.addEventListener("keydown", function (event) {
       if (event.key === "Enter") {
@@ -1089,7 +1282,9 @@
     document.addEventListener("keydown", onAudioGesture, true);
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "visible") {
-        requestState().catch(function () {});
+        requestState().catch(function () {
+          handleStateFailure();
+        });
         if (audioCtx && (audioCtx.state === "suspended" || audioCtx.state === "interrupted")) {
           introPlayed = false;
         } else if (soundEnabled()) {
