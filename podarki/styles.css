@@ -348,8 +348,8 @@ h1 span {
 }
 
 .ornament-stocking {
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 36px;
 }
 
 .ornament-a {
@@ -368,8 +368,8 @@ h1 span {
 }
 
 .gift.is-open .ornament-stocking {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 36px;
 }
 
 .gift-lid::after {
@@ -443,6 +443,10 @@ h1 span {
   font-size: 11px;
   font-weight: 700;
   line-height: 1.2;
+}
+
+.tone-red .tag-open {
+  box-shadow: 0 0 0 2px #fff;
 }
 
 .gift-number {

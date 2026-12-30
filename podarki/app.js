@@ -335,7 +335,7 @@
     body.appendChild(number);
     body.appendChild(owner);
     ornamentPair(box).forEach(function (kind, index) {
-      body.appendChild(makeOrnament(kind, index));
+      body.appendChild(makeOrnament(kind, index, box));
     });
 
     var lid = document.createElement("span");
@@ -486,7 +486,7 @@
     return wrap;
   }
 
-  function makeOrnament(kind, index) {
+  function makeOrnament(kind, index, box) {
     var wrap = document.createElement("span");
     wrap.className = "ornament " + (index ? "ornament-b" : "ornament-a");
     wrap.setAttribute("aria-hidden", "true");
@@ -504,21 +504,23 @@
     var body = "";
     if (kind.indexOf("stocking") === 0) {
       wrap.className += " ornament-stocking";
-      var heel = kind === "stocking-red" ? "#f7f1e4" : "#d7263d";
-      var mark = kind === "stocking-red"
-        ? '<path d="M12.4 22.4 H23.6 M12.4 26 H23.6" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>'
-        : '<path d="M18.1 22.6 L19 24.6 L21.2 24.8 L19.6 26.3 L20.1 28.5 L18.1 27.4 L16.1 28.5 L16.6 26.3 L15 24.8 L17.2 24.6 Z" fill="#f7f1e4"/>';
+      var green = kind === "stocking-green";
+      var cloth = green ? "#1E8E4E" : "#D7263D";
+      var edge = green ? "#0f4d2a" : "#7a0f1f";
+      var clip = "st" + box + "-" + index;
       wrap.appendChild(svgEl(
-        '<path d="M18.2 1.2 V5.6" stroke="#f4efe4" stroke-width="1.25" stroke-linecap="round"/>' +
-        '<circle cx="18.2" cy="7.5" r="2.05" fill="none" stroke="#f0c65a" stroke-width="1.3"/>' +
-        '<path d="M10.4 18.6 H25.8 V30.2 C28.6 29.2 32.2 28.6 35.4 29.6 C39.2 30.8 40.2 34.4 37.8 37.2 C35.4 40 30.6 40.6 27.2 38.8 C24.6 37.4 23.2 35.2 22.6 32.8 C20.6 37.2 16.8 39.8 12.8 39.4 C9.4 39 8.2 35.8 8.4 32.2 V18.6 Z" fill="' + fill + '"/>' +
-        '<path d="M8.4 31.4 C8.2 35.6 9.6 38.6 13.2 39.2 C11.2 37.2 10.4 34.6 10.6 31.6 Z" fill="' + heel + '"/>' +
-        '<path d="M33.6 31.2 C37.2 30.8 39.6 33.2 38.8 36.2 C38.2 38.6 35.4 39.6 33.2 38.4 C34.8 36.6 35 33.6 33.6 31.2 Z" fill="' + heel + '"/>' +
-        mark +
-        '<path d="M6.6 14.8 C7.8 10.6 12.2 8.8 18.4 8.8 C24.6 8.8 29.2 10.6 30.4 14.8 C31 17 29.4 18.8 27 19 H10 C7.6 18.8 6 17 6.6 14.8 Z" fill="#f7fbff" stroke="#d5e4f2" stroke-width="0.7"/>' +
-        '<circle cx="9.6" cy="13.8" r="2.45" fill="#fff"/><circle cx="14.2" cy="12.2" r="2.85" fill="#fff"/><circle cx="19.2" cy="11.8" r="3" fill="#fff"/><circle cx="24.2" cy="12.3" r="2.75" fill="#fff"/><circle cx="28.2" cy="14" r="2.35" fill="#fff"/>' +
-        '<path d="M9.4 16.2 C12 17.6 15.2 17.4 18.4 16 C21.4 17.4 25 17.6 28.2 16.2" fill="none" stroke="#c9dced" stroke-width="1" stroke-linecap="round"/>',
-        "0 0 44 44"
+        '<defs><clipPath id="' + clip + '"><path d="M10 10H26V27L33 32C38 35 37 43 31 44C28 44.5 25 43 22 41L14 36C11 34 10 32 10 28Z"/></clipPath></defs>' +
+        '<path d="M12 6C10 0 16 0 15 6" fill="none" stroke="#c9a227" stroke-width="1.5"/>' +
+        '<g clip-path="url(#' + clip + ')">' +
+          '<rect width="40" height="48" fill="' + cloth + '"/>' +
+          '<rect x="8" y="16" width="20" height="3" fill="#fff"/>' +
+          '<rect x="8" y="22" width="20" height="3" fill="#fff"/>' +
+          '<circle cx="11" cy="34" r="6" fill="#fff"/>' +
+          '<circle cx="35" cy="41" r="6" fill="#fff"/>' +
+        "</g>" +
+        '<path d="M10 10H26V27L33 32C38 35 37 43 31 44C28 44.5 25 43 22 41L14 36C11 34 10 32 10 28Z" fill="none" stroke="' + edge + '" stroke-width="1"/>' +
+        '<rect x="7" y="4" width="22" height="9" rx="4" fill="#fff" stroke="#d5dde8" stroke-width="1"/>',
+        "0 0 40 48"
       ));
       return wrap;
     }
