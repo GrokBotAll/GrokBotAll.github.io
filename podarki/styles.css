@@ -412,36 +412,33 @@ body.is-locked .tag {
 .ornament {
   position: absolute;
   z-index: 4;
-  top: auto;
-  bottom: 22%;
-  width: 28px;
-  height: 34px;
+  top: 50%;
+  width: 22px;
+  height: 26px;
   pointer-events: none;
+  transform: translateX(-50%);
 }
 
 .ornament-stocking {
-  width: 30px;
-  height: 36px;
+  width: 22px;
+  height: 26px;
 }
 
-.ornament-a {
-  left: 4%;
-}
-
-.ornament-b {
-  right: 4%;
-}
+.ornament-1 { left: 10%; }
+.ornament-2 { left: 30%; }
+.ornament-3 { left: 50%; }
+.ornament-4 { left: 70%; }
+.ornament-5 { left: 90%; }
 
 .gift.is-open .ornament {
-  top: auto;
-  bottom: 24%;
-  width: 26px;
-  height: 32px;
+  top: 48%;
+  width: 20px;
+  height: 24px;
 }
 
 .gift.is-open .ornament-stocking {
-  width: 30px;
-  height: 36px;
+  width: 20px;
+  height: 24px;
 }
 
 .gift-lid::after {
@@ -477,8 +474,8 @@ body.is-locked .tag {
 .ribbon-h {
   left: 0;
   right: 0;
-  top: 42%;
-  height: 14%;
+  top: 34%;
+  height: 12%;
 }
 
 .bow {
@@ -495,7 +492,7 @@ body.is-locked .tag {
 .tag {
   position: absolute;
   left: 50%;
-  bottom: 10%;
+  bottom: 5%;
   top: auto;
   z-index: 5;
   max-width: 42%;
@@ -543,7 +540,7 @@ body.is-locked .tag {
 .gift-owner {
   position: absolute;
   left: 50%;
-  bottom: 8%;
+  bottom: 4%;
   z-index: 2;
   max-width: 46%;
   padding: 3px 8px;
@@ -574,7 +571,7 @@ body.is-locked .tag {
 }
 
 .gift.is-open .gift-number {
-  top: 42%;
+  top: 28%;
 }
 
 .gift.is-open .open-snow {

@@ -505,7 +505,7 @@
     body.appendChild(ribH);
     body.appendChild(number);
     body.appendChild(owner);
-    ornamentPair(box).forEach(function (kind, index) {
+    ornamentRow(box).forEach(function (kind, index) {
       body.appendChild(makeOrnament(kind, index, box));
     });
 
@@ -555,21 +555,25 @@
     wrap.style.height = Math.round(drawW * vbH / vbW) + "px";
   }
 
-  function ornamentPair(box) {
+  function ornamentRow(box) {
     var tone = TONES[(box - 1) % TONES.length];
-    var pairs = {
-      red: ["stocking-green", "bauble-blue"],
-      blue: ["bauble-red", "stocking-green"],
-      green: ["stocking-red", "star-gold"],
-      gold: ["bauble-blue", "stocking-red"],
-      violet: ["stocking-green", "star-silver"],
-      teal: ["bauble-red", "stocking-red"],
-      rose: ["stocking-green", "star-gold"],
-      navy: ["bauble-gold", "stocking-red"],
-      amber: ["stocking-green", "bauble-blue"],
-      pine: ["star-gold", "stocking-red"]
+    var rows = {
+      red: ["stocking-green", "bauble-blue", "stocking-green", "star-gold", "stocking-green"],
+      blue: ["stocking-red", "bauble-gold", "stocking-green", "bell-gold", "stocking-red"],
+      green: ["stocking-red", "bauble-blue", "stocking-red", "star-gold", "stocking-red"],
+      gold: ["stocking-red", "bauble-blue", "stocking-green", "bell-red", "stocking-red"],
+      violet: ["stocking-green", "bauble-gold", "stocking-red", "star-silver", "stocking-green"],
+      teal: ["stocking-red", "bauble-gold", "stocking-red", "bell-gold", "stocking-green"],
+      rose: ["stocking-green", "bauble-blue", "stocking-green", "star-gold", "stocking-red"],
+      navy: ["stocking-red", "bauble-gold", "stocking-green", "bell-red", "stocking-red"],
+      amber: ["stocking-green", "bauble-blue", "stocking-red", "star-silver", "stocking-green"],
+      pine: ["stocking-red", "bauble-gold", "stocking-red", "bell-gold", "stocking-green"]
     };
-    return pairs[tone] || ["stocking-red", "bauble-blue"];
+    var row = rows[tone] || ["stocking-red", "bauble-blue", "stocking-green", "star-gold", "stocking-red"];
+    if (box % 2 === 0) {
+      return [row[0], row[1], row[4], row[3], row[2]];
+    }
+    return row;
   }
 
   function svgEl(markup, viewBox) {
@@ -659,7 +663,7 @@
 
   function makeOrnament(kind, index, box) {
     var wrap = document.createElement("span");
-    wrap.className = "ornament " + (index ? "ornament-b" : "ornament-a");
+    wrap.className = "ornament ornament-" + (index + 1);
     wrap.setAttribute("aria-hidden", "true");
     var fills = {
       "bauble-blue": "#2f6fce",
@@ -668,6 +672,8 @@
       "star-silver": "#e8eef6",
       "star-blue": "#3d7ee0",
       "star-gold": "#f0c65a",
+      "bell-gold": "#e0b03a",
+      "bell-red": "#d7263d",
       "stocking-red": "#d7263d",
       "stocking-green": "#1f8a58"
     };
@@ -697,6 +703,8 @@
     }
     if (kind.indexOf("star") === 0) {
       body = '<path d="M18 17.4 20.8 23.8 h6.6 l-5.4 4 2.1 6.4 L18 30.4 l-6.1 3.8 2.1-6.4-5.4-4 h6.6 z" fill="' + fill + '" stroke="#fff" stroke-opacity=".5" stroke-width="1.1"/>';
+    } else if (kind.indexOf("bell") === 0) {
+      body = '<path d="M11 25.5c0-5.2 2.8-8.6 7-8.6s7 3.4 7 8.6v2.2H11z" fill="' + fill + '" stroke="#fff" stroke-opacity=".35"/><rect x="10" y="27.2" width="16" height="2.4" rx="1" fill="#8d6840"/><circle cx="18" cy="32.2" r="1.7" fill="#5c4030"/>';
     } else {
       body = '<circle cx="18" cy="26.4" r="10" fill="' + fill + '" stroke="#fff" stroke-opacity=".32" stroke-width="1.1"/><path d="M12.2 21.8 c2.2-2.6 6.6-2.8 9.2-.4" stroke="#fff" stroke-opacity=".68" stroke-width="2" fill="none"/>';
     }
