@@ -18,8 +18,6 @@
   var melodyPlaying = false;
   var introPlayed = false;
   var audioUnlocked = false;
-  var stepSide = 0;
-  var backgroundTimer = null;
   var busy = false;
   var game = null;
   var pollTimer = null;
@@ -97,7 +95,6 @@
       if (masterGain) {
         masterGain.gain.value = 1;
       }
-      scheduleBackgroundSteps();
     }
     syncSoundButton();
   }
@@ -134,9 +131,7 @@
 
   function stopAllSound() {
     window.clearTimeout(melodyTimer);
-    window.clearTimeout(backgroundTimer);
     melodyTimer = null;
-    backgroundTimer = null;
     melodyPlaying = false;
     activeNodes.forEach(function (node) {
       try {
@@ -196,78 +191,12 @@
     }, Math.ceil(length * 1000) + 80);
   }
 
-  function makeNoiseBuffer(ctx, seconds) {
-    var length = Math.max(1, Math.floor(ctx.sampleRate * seconds));
-    var buffer = ctx.createBuffer(1, length, ctx.sampleRate);
-    var data = buffer.getChannelData(0);
-    for (var i = 0; i < length; i += 1) {
-      data[i] = Math.random() * 2 - 1;
-    }
-    return buffer;
-  }
-
-  function playSnowStep(ctx, dest, start, left, volume) {
-    var duration = 0.22;
-    var source = trackNode(ctx.createBufferSource());
-    var filter = ctx.createBiquadFilter();
-    var gain = ctx.createGain();
-    source.buffer = makeNoiseBuffer(ctx, duration);
-    filter.type = "bandpass";
-    filter.frequency.setValueAtTime(left ? 980 : 1280, start);
-    filter.Q.value = 0.85;
-    gain.gain.setValueAtTime(0.0001, start);
-    var grains = left ? [0, 0.035, 0.07, 0.11, 0.15] : [0.01, 0.045, 0.085, 0.125, 0.165];
-    grains.forEach(function (offset, index) {
-      var peak = volume * (index % 2 === 0 ? 1 : 0.55);
-      var t = start + offset;
-      gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + 0.008);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.028);
-    });
-    source.connect(filter);
-    filter.connect(gain);
-    gain.connect(dest);
-    source.start(start);
-    source.stop(start + duration);
-  }
-
-  function playSnowSteps(count, volume) {
-    if (!soundEnabled() || document.visibilityState !== "visible") {
-      return;
-    }
-    var ctx = unlockAudio();
-    if (!ctx || !masterGain) {
-      return;
-    }
-    var start = ctx.currentTime + 0.02;
-    for (var i = 0; i < count; i += 1) {
-      var left = stepSide % 2 === 0;
-      playSnowStep(ctx, masterGain, start, left, volume);
-      stepSide += 1;
-      start += left ? 0.34 : 0.4;
-    }
-  }
-
-  function scheduleBackgroundSteps() {
-    window.clearTimeout(backgroundTimer);
-    if (!audioUnlocked || !soundEnabled()) {
-      return;
-    }
-    var wait = 14000 + Math.round(Math.random() * 8000);
-    backgroundTimer = window.setTimeout(function () {
-      if (document.visibilityState === "visible" && soundEnabled() && !melodyPlaying) {
-        playSnowSteps(2, 0.07);
-      }
-      scheduleBackgroundSteps();
-    }, wait);
-  }
-
   function onFirstGesture() {
     unlockAudio();
     if (!introPlayed && soundEnabled()) {
       introPlayed = true;
       playMelody();
     }
-    scheduleBackgroundSteps();
   }
 
   function setStatus(text) {
@@ -425,6 +354,13 @@
     });
     lid.appendChild(lidRib);
     lid.appendChild(bow);
+    var lidSnow = document.createElement("span");
+    lidSnow.className = "lid-snow";
+    lid.appendChild(lidSnow);
+
+    var openSnow = document.createElement("span");
+    openSnow.className = "open-snow";
+    openSnow.setAttribute("aria-hidden", "true");
 
     var tag = document.createElement("span");
     tag.className = "tag";
@@ -436,8 +372,49 @@
     button.appendChild(shadow);
     button.appendChild(body);
     button.appendChild(lid);
+    button.appendChild(openSnow);
     button.appendChild(tag);
+    ornamentSet(box).forEach(function (kind, index) {
+      button.appendChild(makeOrnament(kind, index));
+    });
     return button;
+  }
+
+  function ornamentSet(box) {
+    var sets = [
+      ["bauble-red"],
+      ["star"],
+      ["cone"],
+      ["bell"],
+      ["bauble-blue", "star"],
+      ["bell", "cone"],
+      ["bauble-gold"],
+      ["star", "bell"],
+      ["cone", "bauble-red"],
+      ["bauble-green", "bell"]
+    ];
+    return sets[(box - 1) % sets.length];
+  }
+
+  function makeOrnament(kind, index) {
+    var wrap = document.createElement("span");
+    wrap.className = "ornament ornament-" + kind + (index ? " ornament-b" : " ornament-a");
+    wrap.setAttribute("aria-hidden", "true");
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 28");
+    svg.setAttribute("aria-hidden", "true");
+    var shapes = {
+      "bauble-red": '<path d="M12 3v3" stroke="#d9c27a" stroke-width="1.4"/><circle cx="12" cy="4" r="1.5" fill="#f0c65a"/><circle cx="12" cy="16" r="8" fill="#d7263d"/><path d="M8 13c2-2 6-2 8 0" stroke="#fff" stroke-opacity=".45" stroke-width="1.4" fill="none"/>',
+      "bauble-blue": '<path d="M12 3v3" stroke="#d9c27a" stroke-width="1.4"/><circle cx="12" cy="4" r="1.5" fill="#f0c65a"/><circle cx="12" cy="16" r="8" fill="#2f6fce"/><path d="M8 13c2-2 6-2 8 0" stroke="#fff" stroke-opacity=".45" stroke-width="1.4" fill="none"/>',
+      "bauble-gold": '<path d="M12 3v3" stroke="#d9c27a" stroke-width="1.4"/><circle cx="12" cy="4" r="1.5" fill="#f0c65a"/><circle cx="12" cy="16" r="8" fill="#e0b03a"/><path d="M8 13c2-2 6-2 8 0" stroke="#fff" stroke-opacity=".5" stroke-width="1.4" fill="none"/>',
+      "bauble-green": '<path d="M12 3v3" stroke="#d9c27a" stroke-width="1.4"/><circle cx="12" cy="4" r="1.5" fill="#f0c65a"/><circle cx="12" cy="16" r="8" fill="#2f9e6b"/><path d="M8 13c2-2 6-2 8 0" stroke="#fff" stroke-opacity=".45" stroke-width="1.4" fill="none"/>',
+      star: '<path d="M12 3v3" stroke="#d9c27a" stroke-width="1.4"/><path d="M12 7.2 13.7 12h4.8l-3.9 2.9 1.5 4.7L12 16.8 7.9 19.6l1.5-4.7L5.5 12h4.8z" fill="#f0c65a"/>',
+      cone: '<path d="M12 3v3" stroke="#d9c27a" stroke-width="1.4"/><path d="M12 7c3.2 2.2 4.6 6.2 3.4 10.2-.8 2.4-2.2 4-3.4 4.6-1.2-.6-2.6-2.2-3.4-4.6C7.4 13.2 8.8 9.2 12 7z" fill="#8d5a32"/><path d="M9.2 12.2h5.6M8.8 15.4h6.4M9.6 18.4h4.8" stroke="#6d4324" stroke-width="1"/>',
+      bell: '<path d="M12 3v3" stroke="#d9c27a" stroke-width="1.4"/><path d="M7 16c0-4 2-7 5-7s5 3 5 7v2H7z" fill="#e0b03a"/><rect x="6" y="17.5" width="12" height="2.2" rx="1" fill="#c4921d"/><circle cx="12" cy="22" r="1.6" fill="#8d6840"/>'
+    };
+    svg.innerHTML = shapes[kind] || shapes.star;
+    wrap.appendChild(svg);
+    return wrap;
   }
 
   function renderGrid(count) {
@@ -608,7 +585,6 @@
     busy = true;
     els.registerButton.disabled = true;
     setStatus("");
-    playSnowSteps(4, 0.22);
     var token = deviceToken();
     fetch(apiBase() + "/register", {
       method: "POST",
@@ -653,7 +629,6 @@
     busy = true;
     setStatus("");
     paintBoxes(game);
-    playSnowSteps(3, 0.22);
     var token = deviceToken();
     fetch(apiBase() + "/claim", {
       method: "POST",

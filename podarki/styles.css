@@ -289,6 +289,66 @@ h1 span {
   transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.45s ease;
 }
 
+.lid-snow {
+  position: absolute;
+  left: -3%;
+  right: -3%;
+  top: -16%;
+  height: 46%;
+  border-radius: 60% 55% 45% 50%;
+  background:
+    radial-gradient(circle at 22% 70%, #fff 0 18%, transparent 19%),
+    radial-gradient(circle at 74% 62%, #fff 0 16%, transparent 17%),
+    linear-gradient(180deg, #ffffff, #e8f1fa);
+  box-shadow: 0 2px 0 rgba(255, 255, 255, 0.8);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.open-snow {
+  display: none;
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  top: 26%;
+  height: 9%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 28% 60%, #fff 0 22%, transparent 23%),
+    radial-gradient(circle at 70% 50%, #f7fbff 0 18%, transparent 19%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(232, 241, 250, 0.2));
+  z-index: 2;
+  pointer-events: none;
+}
+
+.gift.is-open .open-snow {
+  display: block;
+}
+
+.ornament {
+  position: absolute;
+  z-index: 5;
+  width: 18%;
+  height: 22%;
+  pointer-events: none;
+}
+
+.ornament svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ornament-a {
+  left: 8%;
+  top: 8%;
+}
+
+.ornament-b {
+  right: 8%;
+  top: 10%;
+}
+
 .gift-lid::after {
   content: "";
   position: absolute;
