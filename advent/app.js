@@ -848,7 +848,6 @@
       body.innerHTML =
         '<span class="ribbon-v"></span>' +
         '<span class="ribbon-h"></span>' +
-        '<span class="gift-charms" aria-hidden="true"><i></i><i></i><i></i></span>' +
         (open ? "" : lockSvg()) +
         '<span class="day-num">' + slot.day + "</span>" +
         '<span class="open-when">' + shortOpenDate(slot.day) + "</span>";
