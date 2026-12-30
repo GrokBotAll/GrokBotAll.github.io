@@ -220,13 +220,11 @@ const uiIcon=d=>'<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="cu
 const tabs=[
 ["dash","Дашборд",'<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>'],
 ["chat","Чаты",'<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l-2 2v-10.5A8.5 8.5 0 0 1 10.5 3h2a8.5 8.5 0 0 1 8.5 8.5Z"/>'],
-["build","Стройка",'<path d="m2 11 10-8 10 8M5 9v12h14V9M9 21v-7h6v7"/>'],
-["advent","Адвент",'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>']
+["build","Стройка",'<path d="m2 11 10-8 10 8M5 9v12h14V9M9 21v-7h6v7"/>']
 ];
 const mainIcon="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAANDElEQVR42u2da6xcVRXHf2fm9nEtUukLLLT0NooYxAapCC1RsAhBVDCKEaNRRIhNQGMMkRj8YNKGaqxYGrSoQRORIGhiSrTa1qYRAmILTUstz0hL4UKL2Kct7Z0544e9V2b33POcOXPn7HP2Sk7uvXPncWat//qvtddee29w4sSJk6qKp69KK6DMhg0auBW4gnrI8hoHgAJJzTCcr680UtdGzfJ8z3hNywGgf/ctRm+GGGIQmAnMAYaA2cBpwKnAyfr/4/XPJnBEG/QwsA/YC7wK7AZeAnYCe4CREODVMoLOAaBLT68BjcDjZwLnAR/SP8/WBp+Q0+f+TwNiB/Ak8A9gmwaKKQO2gcGz5B7rAU8fAC4ArgQWAfOAt4W8NmgML+L3IIO0QpgmKPuATcBaYJ0GRDAklSJM9NPb64HHLgSWA8+EJGcNTdENDRY/5DmdXr5+T/mMZsj/NwG3a/YJsoLnzNm54acBi4HHQpQuBs/T2FlAIYAwHz8O/AX4nM4xggmkkxiqHzD+HgLuAIZDjN7sg8HTMEQQDM8Dt2oQOyAkDK9E5gA/AQ4G6L1oRk9ihobx2LAOD1MivnOl6V68YSqwBNhvKG6kT/Se1xVkhVeAW4Bxjg1OpPvrgV0Bj7fZ8K2IfEX+3gxcXlU2kLE8wDk6YSqLx6cND/L3L4EZVWIDE+nfAA6V1OPThAbJaXYBVwccpNSU/05gdYDuy+7xUUmsGRZWGJXLUoUEz/hCi4xYX3a6b8QAwg+wgTz3MeDdITmS1cYXSrvZ+KIjJad4MfAe4BF9vZwAENHJXiNBtBoE5hDvzkDBpOzxvQXcq4e2IpOAS4BfA8ciQNAwft5kcylZvH4c8LuKUL5p/JcNHdRDErvzgPURIDDnMW63cYQgX3YisMaoj1chuxdjrgvkPmYuZD62NGIUZA4X77AJBEL7E4G/Vsz4JgO8aFC3FzEcFkf5TkReZBaPVtoQDiThG28Ud6pk/CCFJyVynlESXhqTHIsOlxU5MTTp7qGKZPpJYeCfBuV7MXoTgz6QggluKyoI5IZWVtjzw0CwPIXBhDkHgS2BUBIGgi8WDQRyI9+suOdHVfkWpzCY5APvQrWahXU0SWJ4DLi4KBVDuYHLIqpcVb5MfVyRwmACkM/EOJIww7AuqXv9nDuQjP904DULizwyVy9XL8ArnvwmMDfFZI+A4O6YcrI89jfa7XNeP71/vWWTOkmGzhsIZlI4PkVSWEd1OD8TkQ+Y7PD9fuUDYvxbLYv7Jki3AffpRG0lqr37jRC6zTMfuCuFwUS3C2PCqtkbOeb5gHzQOcBbFsV9MegaXZMPo+IZqJatPT1gNQHBpzLkA3elCAXPacaojVUokCrWoxZRv9zj90K+y4C+TECcSbsNvZFzPjAMTOfEzqiooeFkPa/gJ4SCZWPFAvIBX7OI+huBcmo9RlFmdW6q9q48w4Ho67cpDCb/u47k/oLjqNVRXi9BIIidpimyaUHWL6HpVeCkBK8Lo+BzUesC8wxzAoJPZgDBIylCwfpes4C88XKLvF/u8c4OsmV57g05f18JBS8ZoPQSdL4gYZgtILimVyCQm5wLHCX/tXe9pv8vMXrlURYQ3J8zCEZCpnqTHO+PCSzgA0+H5DO5ev8qS4d913boGWYy9u8c8wHx5qOoHsC4ip7UDeYnhKJGYK6g3ivv9y0q9wpQv90hA5iK/DDtBk4/R3A+lMJgAo4NMSwgrLxDJ7K5DQlFaT+2cLJHFPVol14hOliSsw7k/i5KuD9pBLkl4fOFnT6dV4VQUDRN17Nt8v6gUq7oAgQyvBqH2iEkr/qAvMeGBIOZ1cFWQhjw9aiBPHIBuaGbLav3h1HjTuCUDEPBKCPMy7kCKjq9Xr//uJgQcJYBaD8mv/CB8/PIBQT5T/WgPt6PUPBgl9Qor/tujqFAijmHUN3CYSCQ6uv8FCws9/SzbgEgL7zIcuMHFXNTDqGgjtoSJi9WbBoFq/nGZ0mZemKGyTcBxxvAOwKhvCO0r7Aw+YvztMPAe7uIkQKcD+gSbF6hQEBwEPh6CAucrSuwafIwAeVnO2U8aWeekPP4t0gNmwNdNFOIQpf1oEoov2/X778Y+BFqyVgrJdhkEc7vO2U7c+xbFuMHQ8GSLvIBCQWDqH2A8uyGinsvn2xzIG/qxDdzGOjVuLdIoaCpa+yd5gPymit75CTBljW/Qza5qpPvKCHgCYuHf2lCwbO6maLTUCBKXVNAPWXpQgodc87Spd8W5ez0bQQU1CkLeKhVQEULlXIvW8i4Lb4o4uqSen8YCC7tYrIIPdzaWzBnkfs4op05dNRTi/lSC/XPMu91K1u/r6K913AnoeAAqtWrSPqSndQH9ZA19LuFAcA3xrkdFxEskZpW0lmoBZrNjLWBlqGfRgEdRu7l/LQAkB2uJ6KWKZUdAEL7TdSuZQv07/WMDDIpjmb7zAIA74sCZy3iBbNQK36qAADP0MUqowLnpWQQT3vYdO08XgG/23sMoKcCwGzahx9UYStTUc65qG1ZmhGzckFd1bRXfctggyKC+wza+xV5aQpANrV992LZmNlQUWf0IVR1AyBftWC05Gtwj3L6qHg1h2qK6OMB1Kxh1AaPUqW7UYcNn+Lu8CksHhrSaxFZ46kVBYAoZzxwD2q94DWopdgyDTxVl38fBn5Ou/+uqKFSbDozDABR5cFU8aLktYEW8DF9meP8GYZ+fIp/+KQA4JS4mB988lSqLZ5RSAHVFj45QKst7NrTd1oWAAziBMPA5qmhfd2VowsZTAMA6PECQ8sZwWaZFFYMqoXEvhrd1cWdFFMG4oY9wTDQcPoq7QgnEgAyseGj+gBG0YUTq+VYmjoAzvCllSNpQoCg45DTV+nkrSwA+K/TV+lkb9okEFQ7sQsF5Ur+/pOFAXY7vZUOAMNJdQDznztdHaAUInWdJmrdYSIACDCAA0A55ADwelYGOEq748WJvQwAarPJA4R0LUUB4DX9IpcI2i3S4b3DCAckAaCOKgW/4ABQGtkWFdLjFoY84QBgvYh9N0fZshYTNx5PSBSd2DECOAhsDYSEWADIk7bqxMElgnbH/6dRRaBaFgao6RdtikKOE2tGABvimLyWEDvWujzA+vgfa8NaAn2s1b+7FjH76L+GKug9GcficQDwdPzYSrtRxIk9AGgBf0YV9AayMgDa633gDy4PsJL+PdobUUeGcC/hTXzUytLtWHaGvaN/XkQd7DUSB4Baijd6DtioH2s6/Voz/LsPtZFlPU2mmPT/Xzjvt0bqqAbQ36QJ3UkAaGrDP4w646bmcoFCi9hrNWqH13qSvdIM7wY0lQyg9tzPuo+Ok7EVD7W0fTc5VXFlWdQU1A7Uth0SXaXNLczDJ1I5adoCTx3VVz6AOiresUBxvf8GVENPrnM4wgKTUa1FjgWK6f3rsnh/FgaQXOCovq6i2NuiVE3E0z+P6v7tyQyurIsfh+owKfs2srZ5/70dOHVHY0yARQ4AhdkQuolayHMaY7R5hYDgVw4EpTgHKbPIsWtTdbxxCWF/qX/9WBo/yAKfoJobShaF+vcDQ91Qf6eoaelRwbOoPXIv1Ih0o4KxK/nWUTu6/j1NybdXRYc66mSxsh4tU+S4v8oYnvdNxOOHdCZathPGihr3H0ftZlqIHg0JI5fpG8zrIEV3RZ8uekbWil+vRWjoRk48uNAZLt8DsA8DH8wz689r6OBrEGzWvy9yE0a5l3nlKNiNWteF7M4SJliub/i4897cThG9rghJX9qRAcBKFw5yof0W8GUbjB8Ggh9w4kkczrDZEr6GLZ4fB4LbSD4U2V2jx/kHgY/baHwTBHLjXzHyAVcsSjb+LmC+zcYPSww/Arzi5g5iTzRv6Sx/VlmMHwTBbFTbkgsJo6t7LWAF7dPISrcgt278XGokhVUdJZhev9dI9mw9kST13IHUri8F/hXhCVWJ9S3UopshwzlKvwLLHCGcBPzQUEiz5GHBBPkw6tBJykr5WcrQF6A2ozAV1SyZ4c2Q91PaZzPWqlwyDx5QdS2wJaA4W0ODH1IAW21M5lTS6+NyA/GC8ZoatwaUaUuy2AwZ5v4JuCRgeLfaOiEsDKAWOmwModOilZabIQA9DNwPLIwAupOUYQFgAaoFajhC8c0xBoTQexgrbUcdQT83YHhH9x0CwaTKKcAXgAdRK5XDkq0RI4n0czC0FKwaBtiCz3sBuBv4aKB6Vy+6x9sSh8R7zCaI6ZoZLgcuRu1lNCHi9fK6Vga9xBVk9uscZaOubG7Scx1m+BLw4ACQ7/3WQsCAptz3oyZR5uniyizg5C4+z0cdoLULeB54Sl/bGX0IU914TcsmhdocIqSy2Ij4/wxgph5zn446QXsy8HbUWbqewQyHUFOw+4E9Ot94HXV2wr6YENWyzehlAUAYZcvVIv+eubrx3tYavKwAiPtuJjBMaSXoIpjoOXHixIkTJ2WS/wMlz4Veu0mZnwAAAABJRU5ErkJggg==";
-const ADVENT="https://grokbotall.github.io/advent/";
 const TG="https://t.me/Yar_GrokBot";
-const KEY={stage:"pult.stage",purchases:"pult.purchases",todos:"pult.todos",theme:"pult.theme"};
+const KEY={stage:"pult.stage",purchases:"pult.purchases",todos:"pult.todos",theme:"pult.theme",tab:"pult.tab"};
 const STAGES=[
 ["Подготовка","Участок, разметка и материалы"],
 ["Фундамент","Основание дома-бани"],
@@ -321,7 +319,6 @@ function dashboard(){
  const list=items.length?items.map(x=>'<div class="l"><span class="grow"><b>'+esc(x.text)+'</b><span class="s" style="display:block">'+esc(fmt(x.date))+'</span></span><button class="icon-btn" data-a="tdel" data-i="'+esc(x.id)+'" aria-label="Удалить дело">'+uiIcon("M6 6l12 12M18 6 6 18")+'</button></div>').join(""):'<p class="s">Пока ничего не запланировано.</p>';
  return '<button class="c l" data-a="tab" data-i="build"><span class="grow"><b>Сейчас: '+esc(stage)+'</b><span class="s" style="display:block">'+Math.min(st,STAGES.length)+' из '+STAGES.length+' этапов стройки</span></span><span class="arrow">'+uiIcon("m9.5 5.5 6.5 6.5-6.5 6.5")+'</span></button>'
  +'<section class="c"><div class="t">Дела</div>'+list+'<div class="btn"><button class="secondary" data-a="todo">'+uiIcon("M12 5v14M5 12h14")+'Добавить дело</button></div><p class="note">Список хранится только на этом устройстве. Уведомлений нет.</p></section>'
- +'<a class="cardlink l" href="'+ADVENT+'"><span class="grow"><b>Адвент-календарь</b><span class="s" style="display:block">Открыть новогодний календарь</span></span><span class="arrow">'+uiIcon("m9.5 5.5 6.5 6.5-6.5 6.5")+'</span></a>'
  +'<p class="mutedbar">Данные хранятся только на этом устройстве.</p>';
 }
 function buildView(){
@@ -341,10 +338,6 @@ function chatList(){
 }
 function chatThread(){
  return '<section class="c"><p class="s">Напиши сообщение. Кнопка скопирует текст вида «Для '+esc(bots[chat][0])+': …» и откроет Telegram. Ответ придёт там.</p></section>';
-}
-function adventView(){
- return '<a class="cardlink l" href="'+ADVENT+'"><span class="grow"><b>Открыть адвент-календарь</b><span class="s" style="display:block">grokbotall.github.io/advent/</span></span><span class="arrow">'+uiIcon("m9.5 5.5 6.5 6.5-6.5 6.5")+'</span></a>'
- +'<p class="mutedbar">Календарь открывается на отдельной странице.</p>';
 }
 function updateSend(){
  const s=$("#send");
@@ -377,7 +370,11 @@ async function sendChat(){
  toast(ok?"Текст скопирован. Ответ придёт в Telegram.":"Скопируй текст вручную и открой Telegram.");
  window.open(TG,"_blank","noopener");
 }
+function knownTab(value){
+ return tabs.some(t=>t[0]===value)?value:"dash";
+}
 function render(){
+ tab=knownTab(tab);
  const theme='<button class="icon-btn" data-a="theme" aria-label="Переключить тему" title="Тема"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">'+(dark?'<circle cx="12" cy="12" r="3.4"/><path d="M12 3.2v1.7M12 19.1v1.7M4.9 4.9l1.2 1.2M17.9 17.9l1.2 1.2M3.2 12h1.7M19.1 12h1.7M4.9 19.1l1.2-1.2M17.9 6.1l1.2-1.2"/>':'<path d="M20.2 14.4A7.8 7.8 0 0 1 9.6 3.8 8.2 8.2 0 0 0 20.2 14.4z"/>')+'</svg></button>';
  const opened=tab==="chat"&&chat!==null;
  if(opened){
@@ -391,7 +388,7 @@ function render(){
  $("#nav").innerHTML=tabs.map(t=>'<button data-a="tab" data-i="'+t[0]+'" class="'+(tab===t[0]?'a':'')+'" '+(tab===t[0]?'aria-current="page"':'')+'>'+'<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+t[2]+'</svg>'+t[1]+'</button>').join("");
  const top=$("#main").scrollTop;
  $("#main").className=tab==="chat"&&chat===null?"listing":"";
- $("#main").innerHTML=tab==="dash"?dashboard():tab==="chat"?(chat===null?chatList():chatThread()):tab==="build"?buildView():adventView();
+ $("#main").innerHTML=tab==="dash"?dashboard():tab==="chat"?(chat===null?chatList():chatThread()):buildView();
  $("#main").scrollTop=top;
  if(opened) updateSend();
 }
@@ -439,7 +436,7 @@ document.addEventListener("click",e=>{
  if(a==="tdel"){write(KEY.todos, todos().filter(x=>x.id!==i)); render(); return;}
  if(a==="bot"){tab="chat"; chat=Number(i); render(); $("#message").focus(); return;}
  if(a==="back"){chat=null; render(); return;}
- if(a==="tab"){chat=null; tab=i; render(); $("#main").scrollTop=0; return;}
+ if(a==="tab"){chat=null; tab=knownTab(i); write(KEY.tab, tab); render(); $("#main").scrollTop=0; return;}
  if(a==="theme"){dark=!dark; document.documentElement.dataset.theme=dark?"dark":"light"; write(KEY.theme, dark?"dark":"light"); render(); return;}
  if(a==="close"){modal.close(); return;}
 });
@@ -456,6 +453,8 @@ document.addEventListener("input",e=>{
 document.addEventListener("submit",e=>{if(e.target.id==="composer"){e.preventDefault(); sendChat();}});
 dark=read(KEY.theme,"light")==="dark";
 document.documentElement.dataset.theme=dark?"dark":"light";
+tab=knownTab(read(KEY.tab,"dash"));
+if(read(KEY.tab,"dash")!==tab) write(KEY.tab, tab);
 render();
 </script>
 </body>
