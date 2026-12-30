@@ -55,8 +55,8 @@
     { day: 2, x: 280, y: 216, w: 50, h: 50 },
     { day: 3, x: 112, y: 126, w: 56, h: 52 },
     { day: 4, x: 252, y: 126, w: 56, h: 52 },
-    { day: 5, x: 10, y: 348, w: 50, h: 50 },
-    { day: 6, x: 64, y: 348, w: 50, h: 50 },
+    { day: 5, x: 10, y: 351, w: 50, h: 50 },
+    { day: 6, x: 64, y: 351, w: 50, h: 50 },
     { day: 7, x: 4, y: 190, w: 52, h: 50 },
     { day: 8, x: 254, y: 368, w: 50, h: 50 }
   ];
@@ -729,8 +729,10 @@
   function lockSvg() {
     return (
       '<svg class="lock" viewBox="0 0 16 16" aria-hidden="true">' +
-      '<rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/>' +
-      '<path d="M5.1 7V5.2a2.9 2.9 0 0 1 5.8 0V7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>' +
+      '<path d="M4.6 7.1V5.3a3.4 3.4 0 0 1 6.8 0v1.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' +
+      '<rect x="3.1" y="7" width="9.8" height="7.2" rx="1.5" fill="currentColor"/>' +
+      '<circle cx="8" cy="10.1" r="1.05" fill="#1b2838"/>' +
+      '<rect x="7.45" y="10.4" width="1.1" height="2.1" rx="0.4" fill="#1b2838"/>' +
       "</svg>"
     );
   }
@@ -786,8 +788,8 @@
       '<path d="M146 52 C132 40 116 42 106 54 C118 50 132 52 142 62 Z" fill="#fff" opacity="0.28"/>' +
       '<path d="M28 64 C40 78 58 82 74 70 C60 78 42 76 30 66 Z" fill="' + shade + '" opacity="0.28"/>' +
       '<path d="M152 64 C140 78 122 82 106 70 C120 78 138 76 150 66 Z" fill="' + shade + '" opacity="0.28"/>' +
-      '<path d="M78 70 L62 108 L76 100 L82 114 L90 74 Z" fill="url(#' + id + 'T)" stroke="' + stroke + '" stroke-width="7" stroke-linejoin="round"/>' +
-      '<path d="M102 70 L118 108 L104 100 L98 114 L90 74 Z" fill="url(#' + id + 'T)" stroke="' + stroke + '" stroke-width="7" stroke-linejoin="round"/>' +
+      '<path d="M78 70 L66 90 L76 86 L80 96 L90 74 Z" fill="url(#' + id + 'T)" stroke="' + stroke + '" stroke-width="7" stroke-linejoin="round"/>' +
+      '<path d="M102 70 L114 90 L104 86 L100 96 L90 74 Z" fill="url(#' + id + 'T)" stroke="' + stroke + '" stroke-width="7" stroke-linejoin="round"/>' +
       '<ellipse cx="90" cy="66" rx="16" ry="13" fill="url(#' + id + 'K)" stroke="' + stroke + '" stroke-width="7"/>' +
       '<ellipse cx="85" cy="61" rx="6" ry="3.4" fill="#fff" opacity="0.42"/>';
     wrap.appendChild(svg);
@@ -847,10 +849,7 @@
       body.className = "gift-body";
       body.innerHTML =
         '<span class="ribbon-v"></span>' +
-        '<span class="ribbon-h"></span>' +
-        (open ? "" : lockSvg()) +
-        '<span class="day-num">' + slot.day + "</span>" +
-        '<span class="open-when">' + shortOpenDate(slot.day) + "</span>";
+        '<span class="ribbon-h"></span>';
 
       var lid = document.createElement("span");
       lid.className = "gift-lid";
@@ -861,6 +860,14 @@
 
       btn.appendChild(body);
       btn.appendChild(lid);
+      if (!open) {
+        btn.insertAdjacentHTML("beforeend", lockSvg());
+      }
+      btn.insertAdjacentHTML(
+        "beforeend",
+        '<span class="day-num">' + slot.day + "</span>" +
+        '<span class="open-when">' + shortOpenDate(slot.day) + "</span>"
+      );
       btn.addEventListener("click", function () {
         onWindowClick(slot.day, btn);
       });

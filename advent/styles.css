@@ -306,13 +306,13 @@ a {
 }
 
 .gift-body {
-  top: 30%;
-  bottom: 1%;
+  top: 22%;
+  bottom: 0;
 }
 
 .gift-lid {
-  top: 24%;
-  height: 20%;
+  top: 16%;
+  height: 18%;
   z-index: 2;
   overflow: visible;
   transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.4s ease;
@@ -360,7 +360,7 @@ a {
 .bow {
   position: absolute;
   left: 50%;
-  bottom: 46%;
+  bottom: 18%;
   width: 72%;
   aspect-ratio: 180 / 118;
   height: auto;
@@ -474,41 +474,45 @@ a {
 .lock {
   position: absolute;
   left: 50%;
-  z-index: 3;
+  z-index: 6;
   transform: translateX(-50%);
   pointer-events: none;
 }
 
 .day-num {
-  top: 7%;
+  top: 39%;
   min-width: 1.1em;
   padding: 0 3px;
   border-radius: 6px;
-  background: rgba(18, 28, 48, 0.72);
+  background: rgba(18, 28, 48, 0.82);
   color: #fff;
-  font-size: 0.72rem;
+  font-size: 0.66rem;
   font-weight: 800;
-  line-height: 1.15;
+  line-height: 1.1;
   text-align: center;
 }
 
 .open-when {
-  bottom: 7%;
+  bottom: 5%;
+  padding: 1px 4px;
+  border-radius: 999px;
+  background: rgba(18, 28, 48, 0.78);
   color: #fff;
-  font-size: 0.48rem;
+  font-size: 0.46rem;
   font-weight: 700;
-  line-height: 1;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
+  line-height: 1.05;
   white-space: nowrap;
 }
 
 .lock {
-  top: 3%;
-  left: 7%;
-  width: 8px;
-  height: 8px;
-  color: #f3e2bf;
+  top: 34%;
+  left: auto;
+  right: 8%;
+  width: 10px;
+  height: 10px;
+  color: #f6e7c4;
   transform: none;
+  filter: drop-shadow(0 0 1px rgba(18, 28, 48, 0.85));
 }
 
 .window.is-available .lock,
