@@ -9,8 +9,8 @@
   <meta name="description" content="Новый год в Угодичах: тяни свой номер!">
   <title>Новый год в Угодичах: тяни свой номер!</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=20261230a">
-  <script src="config.js"></script>
+  <link rel="stylesheet" href="styles.css?v=20261230c">
+  <script src="config.js?v=20261230c"></script>
 </head>
 <body>
   <div class="snow" id="snow" aria-hidden="true"></div>
@@ -38,6 +38,24 @@
     </header>
 
     <p class="status" id="status" role="status" hidden></p>
+
+    <section class="panel lock-panel" id="lock-panel" hidden>
+      <p class="lock-kicker">До открытия записи</p>
+      <p class="countdown" id="countdown" aria-live="polite">
+        <span><b id="cd-days">00</b><small>дни</small></span>
+        <span><b id="cd-hours">00</b><small>часы</small></span>
+        <span><b id="cd-mins">00</b><small>минуты</small></span>
+        <span><b id="cd-secs">00</b><small>секунды</small></span>
+      </p>
+      <p class="link-status" id="link-status" role="status">Проверяем связь с игрой…</p>
+      <button class="primary link-retry" id="link-retry" type="button" hidden>Проверить ещё раз</button>
+      <p class="lock-note">Запись откроется 1 января в 00:01 по Москве</p>
+    </section>
+
+    <section class="panel" id="offline-panel" hidden>
+      <p class="wait-title">Не удаётся связаться с игрой. Проверь интернет и попробуй ещё раз</p>
+      <button class="primary" id="retry-button" type="button">Повторить</button>
+    </section>
 
     <section class="panel" id="register-panel" hidden>
       <label class="field-label" for="name-input">Твоё имя или ник</label>
@@ -81,6 +99,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=20261230a"></script>
+  <script src="app.js?v=20261230c"></script>
 </body>
 </html>

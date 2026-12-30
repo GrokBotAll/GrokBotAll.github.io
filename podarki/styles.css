@@ -223,6 +223,78 @@ h1 span {
   box-shadow: var(--shadow);
 }
 
+.lock-panel {
+  text-align: center;
+}
+
+.lock-kicker {
+  margin: 0;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.countdown {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0 0;
+}
+
+.countdown span {
+  padding: 10px 4px 8px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 8px 18px rgba(22, 58, 115, 0.08);
+}
+
+.countdown b {
+  display: block;
+  color: var(--red);
+  font-size: clamp(28px, 8vw, 42px);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.countdown small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.link-status {
+  margin: 12px 0 0;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.link-status.is-ok {
+  color: #1b7a45;
+}
+
+.link-status.is-bad {
+  color: #8a2433;
+}
+
+.link-retry {
+  margin-top: 10px;
+}
+
+.lock-note {
+  margin: 12px 0 0;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+body.is-locked .tag {
+  display: none;
+}
+
+#offline-panel .primary {
+  margin-top: 12px;
+}
+
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
