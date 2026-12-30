@@ -388,12 +388,12 @@
     var tone = TONES[(box - 1) % TONES.length];
     var pairs = {
       red: ["stocking-green", "bauble-blue"],
-      blue: ["bauble-red", "stocking-gold"],
+      blue: ["bauble-red", "stocking-green"],
       green: ["stocking-red", "star-gold"],
       gold: ["bauble-blue", "stocking-red"],
-      violet: ["stocking-gold", "star-silver"],
-      teal: ["bauble-red", "stocking-navy"],
-      rose: ["stocking-blue", "star-gold"],
+      violet: ["stocking-green", "star-silver"],
+      teal: ["bauble-red", "stocking-red"],
+      rose: ["stocking-green", "star-gold"],
       navy: ["bauble-gold", "stocking-red"],
       amber: ["stocking-green", "bauble-blue"],
       pine: ["star-gold", "stocking-red"]
@@ -498,26 +498,27 @@
       "star-blue": "#3d7ee0",
       "star-gold": "#f0c65a",
       "stocking-red": "#d7263d",
-      "stocking-green": "#1f8a58",
-      "stocking-gold": "#d4a017",
-      "stocking-navy": "#1c3f78",
-      "stocking-blue": "#1f5fbf"
+      "stocking-green": "#1f8a58"
     };
     var fill = fills[kind] || "#d7263d";
     var body = "";
     if (kind.indexOf("stocking") === 0) {
       wrap.className += " ornament-stocking";
-      body =
-        '<path d="M10 20 h16 v13 c0 3.2 2.2 5.2 5.4 6.2 4.6 1.6 9.4.2 9.6-4.2.2-3.2-2.6-5-6.2-4.8 H28 V20 Z" fill="' + fill + '" stroke="#ffffff" stroke-opacity=".35" stroke-width="1.1"/>' +
-        '<path d="M13 24 h8" stroke="#fff" stroke-opacity=".4" stroke-width="1.5" stroke-linecap="round"/>' +
-        '<path d="M7 15.5 C8.4 11.6 12.2 10 18 10 C23.8 10 27.6 11.6 29 15.5 C29.6 17.2 28.4 18.8 26.6 19 H9.4 C7.6 18.8 6.4 17.2 7 15.5 Z" fill="#f8fbff" stroke="#d7e6f4" stroke-width="0.8"/>' +
-        '<circle cx="10.4" cy="14.6" r="2.1" fill="#fff"/><circle cx="15.2" cy="13.2" r="2.5" fill="#fff"/><circle cx="20.6" cy="13.2" r="2.5" fill="#fff"/><circle cx="25.4" cy="14.6" r="2.1" fill="#fff"/>' +
-        '<path d="M11 16.4 C13.2 17.6 16 17.4 18 16.2 C20 17.4 22.8 17.6 25 16.4" fill="none" stroke="#c9dced" stroke-width="1.1" stroke-linecap="round"/>';
+      var heel = kind === "stocking-red" ? "#f7f1e4" : "#d7263d";
+      var mark = kind === "stocking-red"
+        ? '<path d="M12.4 22.4 H23.6 M12.4 26 H23.6" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>'
+        : '<path d="M18.1 22.6 L19 24.6 L21.2 24.8 L19.6 26.3 L20.1 28.5 L18.1 27.4 L16.1 28.5 L16.6 26.3 L15 24.8 L17.2 24.6 Z" fill="#f7f1e4"/>';
       wrap.appendChild(svgEl(
-        '<path d="M18 1.2 v6.4" stroke="#f4efe4" stroke-width="1.4"/>' +
-        '<circle cx="18" cy="8.6" r="2.3" fill="none" stroke="#f0c65a" stroke-width="1.5"/>' +
-        body,
-        "0 0 40 50"
+        '<path d="M18.2 1.2 V5.6" stroke="#f4efe4" stroke-width="1.25" stroke-linecap="round"/>' +
+        '<circle cx="18.2" cy="7.5" r="2.05" fill="none" stroke="#f0c65a" stroke-width="1.3"/>' +
+        '<path d="M10.4 18.6 H25.8 V30.2 C28.6 29.2 32.2 28.6 35.4 29.6 C39.2 30.8 40.2 34.4 37.8 37.2 C35.4 40 30.6 40.6 27.2 38.8 C24.6 37.4 23.2 35.2 22.6 32.8 C20.6 37.2 16.8 39.8 12.8 39.4 C9.4 39 8.2 35.8 8.4 32.2 V18.6 Z" fill="' + fill + '"/>' +
+        '<path d="M8.4 31.4 C8.2 35.6 9.6 38.6 13.2 39.2 C11.2 37.2 10.4 34.6 10.6 31.6 Z" fill="' + heel + '"/>' +
+        '<path d="M33.6 31.2 C37.2 30.8 39.6 33.2 38.8 36.2 C38.2 38.6 35.4 39.6 33.2 38.4 C34.8 36.6 35 33.6 33.6 31.2 Z" fill="' + heel + '"/>' +
+        mark +
+        '<path d="M6.6 14.8 C7.8 10.6 12.2 8.8 18.4 8.8 C24.6 8.8 29.2 10.6 30.4 14.8 C31 17 29.4 18.8 27 19 H10 C7.6 18.8 6 17 6.6 14.8 Z" fill="#f7fbff" stroke="#d5e4f2" stroke-width="0.7"/>' +
+        '<circle cx="9.6" cy="13.8" r="2.45" fill="#fff"/><circle cx="14.2" cy="12.2" r="2.85" fill="#fff"/><circle cx="19.2" cy="11.8" r="3" fill="#fff"/><circle cx="24.2" cy="12.3" r="2.75" fill="#fff"/><circle cx="28.2" cy="14" r="2.35" fill="#fff"/>' +
+        '<path d="M9.4 16.2 C12 17.6 15.2 17.4 18.4 16 C21.4 17.4 25 17.6 28.2 16.2" fill="none" stroke="#c9dced" stroke-width="1" stroke-linecap="round"/>',
+        "0 0 44 44"
       ));
       return wrap;
     }

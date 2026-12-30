@@ -226,7 +226,7 @@ h1 span {
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px 14px;
+  gap: 18px 14px;
   margin-top: 22px;
 }
 
@@ -234,7 +234,7 @@ h1 span {
   position: relative;
   display: block;
   width: 100%;
-  aspect-ratio: 1 / 1.34;
+  aspect-ratio: 1 / 1;
   padding: 0;
   border: 0;
   background: transparent;
@@ -278,13 +278,13 @@ h1 span {
 
 .gift-body {
   top: 28%;
-  bottom: 3%;
+  bottom: 6%;
   overflow: hidden;
 }
 
 .gift-lid {
-  top: 14%;
-  height: 16%;
+  top: 10%;
+  height: 20%;
   z-index: 3;
   overflow: visible;
   transform-origin: 50% 100%;
@@ -328,7 +328,7 @@ h1 span {
   display: none;
   left: 2%;
   right: 2%;
-  top: 26%;
+  top: 22%;
   height: 16%;
   z-index: 4;
 }
@@ -340,34 +340,36 @@ h1 span {
 .ornament {
   position: absolute;
   z-index: 4;
-  top: 36%;
-  width: 54px;
-  height: 66px;
+  top: auto;
+  bottom: 22%;
+  width: 28px;
+  height: 34px;
   pointer-events: none;
 }
 
 .ornament-stocking {
-  width: 60px;
-  height: 78px;
+  width: 34px;
+  height: 34px;
 }
 
 .ornament-a {
-  left: 3%;
+  left: 4%;
 }
 
 .ornament-b {
-  right: 3%;
+  right: 4%;
 }
 
 .gift.is-open .ornament {
-  top: 38%;
-  width: 42px;
-  height: 51px;
+  top: auto;
+  bottom: 24%;
+  width: 26px;
+  height: 32px;
 }
 
 .gift.is-open .ornament-stocking {
-  width: 45px;
-  height: 60px;
+  width: 32px;
+  height: 32px;
 }
 
 .gift-lid::after {
@@ -421,26 +423,26 @@ h1 span {
 .tag {
   position: absolute;
   left: 50%;
-  top: 84%;
+  bottom: 10%;
+  top: auto;
   z-index: 5;
-  max-width: 46%;
-  padding: 4px 6px;
-  border-radius: 12px;
-  background: #fff;
-  box-shadow: 0 6px 14px rgba(22, 58, 115, 0.12);
+  max-width: 42%;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
   transform: translateX(-50%);
   text-align: center;
 }
 
 .tag-open {
   display: inline-block;
-  margin-top: 2px;
-  padding: 4px 12px;
+  padding: 2px 8px;
   border-radius: 999px;
   background: var(--red);
   color: #fff;
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 700;
+  line-height: 1.2;
 }
 
 .gift-number {
@@ -467,7 +469,7 @@ h1 span {
   left: 50%;
   bottom: 8%;
   z-index: 2;
-  max-width: 78%;
+  max-width: 46%;
   padding: 3px 8px;
   overflow: hidden;
   border-radius: 999px;
@@ -489,6 +491,18 @@ h1 span {
 .gift.is-open .gift-lid {
   transform: translateY(-78%) rotate(-18deg);
   opacity: 0;
+}
+
+.gift.is-open .gift-body {
+  top: 10%;
+}
+
+.gift.is-open .gift-number {
+  top: 42%;
+}
+
+.gift.is-open .open-snow {
+  top: 4%;
 }
 
 .gift.is-open .tag {
@@ -591,7 +605,7 @@ h1 span {
 @media (min-width: 900px) {
   .grid {
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 12px 18px;
+    gap: 20px 18px;
   }
 
   .page {
