@@ -735,6 +735,65 @@
     );
   }
 
+  function makeBow(day) {
+    var wrap = document.createElement("span");
+    wrap.className = "bow";
+    wrap.setAttribute("aria-hidden", "true");
+    var tone = GIFT_TONES[(day - 1) % GIFT_TONES.length];
+    var gold = tone === "red" || tone === "rose";
+    var id = "adventBow" + day;
+    var stroke = gold ? "#7a5410" : "#6a1020";
+    var leftHi = gold ? "#fff6d2" : "#ff7a88";
+    var leftMid = gold ? "#f0c65a" : "#e1263c";
+    var leftLo = gold ? "#c4921d" : "#9d1428";
+    var rightHi = gold ? "#ffe9a0" : "#ff6d7c";
+    var rightMid = gold ? "#e0b03a" : "#d61f36";
+    var rightLo = gold ? "#a87812" : "#8f1224";
+    var tailHi = gold ? "#f0c65a" : "#e1263c";
+    var tailLo = gold ? "#a87812" : "#8e1224";
+    var knotHi = gold ? "#fff4c4" : "#ff8b96";
+    var knotMid = gold ? "#e0b03a" : "#d61f36";
+    var knotLo = gold ? "#8d6410" : "#8a1022";
+    var shade = gold ? "#8a6414" : "#7a1020";
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 180 118");
+    svg.setAttribute("aria-hidden", "true");
+    svg.innerHTML =
+      "<defs>" +
+        '<linearGradient id="' + id + 'L" x1="0" y1="0" x2="1" y2="1">' +
+          '<stop offset="0" stop-color="' + leftHi + '"/>' +
+          '<stop offset="0.42" stop-color="' + leftMid + '"/>' +
+          '<stop offset="1" stop-color="' + leftLo + '"/>' +
+        "</linearGradient>" +
+        '<linearGradient id="' + id + 'R" x1="1" y1="0" x2="0" y2="1">' +
+          '<stop offset="0" stop-color="' + rightHi + '"/>' +
+          '<stop offset="0.4" stop-color="' + rightMid + '"/>' +
+          '<stop offset="1" stop-color="' + rightLo + '"/>' +
+        "</linearGradient>" +
+        '<linearGradient id="' + id + 'T" x1="0" y1="0" x2="0" y2="1">' +
+          '<stop offset="0" stop-color="' + tailHi + '"/>' +
+          '<stop offset="1" stop-color="' + tailLo + '"/>' +
+        "</linearGradient>" +
+        '<radialGradient id="' + id + 'K" cx="38%" cy="32%" r="70%">' +
+          '<stop offset="0" stop-color="' + knotHi + '"/>' +
+          '<stop offset="0.55" stop-color="' + knotMid + '"/>' +
+          '<stop offset="1" stop-color="' + knotLo + '"/>' +
+        "</radialGradient>" +
+      "</defs>" +
+      '<path d="M78 58 C42 18 8 28 16 58 C8 90 50 98 82 68 Z" fill="url(#' + id + 'L)" stroke="' + stroke + '" stroke-width="7" stroke-linejoin="round"/>' +
+      '<path d="M102 58 C138 18 172 28 164 58 C172 90 130 98 98 68 Z" fill="url(#' + id + 'R)" stroke="' + stroke + '" stroke-width="7" stroke-linejoin="round"/>' +
+      '<path d="M34 52 C48 40 64 42 74 54 C62 50 48 52 38 62 Z" fill="#fff" opacity="0.34"/>' +
+      '<path d="M146 52 C132 40 116 42 106 54 C118 50 132 52 142 62 Z" fill="#fff" opacity="0.28"/>' +
+      '<path d="M28 64 C40 78 58 82 74 70 C60 78 42 76 30 66 Z" fill="' + shade + '" opacity="0.28"/>' +
+      '<path d="M152 64 C140 78 122 82 106 70 C120 78 138 76 150 66 Z" fill="' + shade + '" opacity="0.28"/>' +
+      '<path d="M78 70 L62 108 L76 100 L82 114 L90 74 Z" fill="url(#' + id + 'T)" stroke="' + stroke + '" stroke-width="7" stroke-linejoin="round"/>' +
+      '<path d="M102 70 L118 108 L104 100 L98 114 L90 74 Z" fill="url(#' + id + 'T)" stroke="' + stroke + '" stroke-width="7" stroke-linejoin="round"/>' +
+      '<ellipse cx="90" cy="66" rx="16" ry="13" fill="url(#' + id + 'K)" stroke="' + stroke + '" stroke-width="7"/>' +
+      '<ellipse cx="85" cy="61" rx="6" ry="3.4" fill="#fff" opacity="0.42"/>';
+    wrap.appendChild(svg);
+    return wrap;
+  }
+
   function nextLockedDay() {
     for (var day = 1; day <= 8; day += 1) {
       if (!isDayOpen(day)) {
@@ -798,8 +857,8 @@
       lid.className = "gift-lid";
       lid.innerHTML =
         '<span class="ribbon-v"></span>' +
-        '<span class="lid-snow" aria-hidden="true"></span>' +
-        '<span class="bow" aria-hidden="true"><i></i><i></i><b></b></span>';
+        '<span class="lid-snow" aria-hidden="true"></span>';
+      lid.appendChild(makeBow(slot.day));
 
       btn.appendChild(body);
       btn.appendChild(lid);
