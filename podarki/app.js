@@ -13,11 +13,15 @@
 
   var audioCtx = null;
   var masterGain = null;
+  var compressor = null;
+  var silentAudio = null;
   var activeNodes = [];
   var melodyTimer = null;
+  var loopTimer = null;
   var melodyPlaying = false;
   var introPlayed = false;
-  var audioUnlocked = false;
+  var melodyVolume = 0.15;
+  var loopPauseMs = 1000;
   var busy = false;
   var game = null;
   var pollTimer = null;
@@ -87,41 +91,145 @@
     } catch (err) {}
     if (!on) {
       stopAllSound();
+      stopSilentAudio();
       if (masterGain) {
         masterGain.gain.value = 0;
       }
-    } else if (audioUnlocked) {
-      unlockAudio();
+    } else {
+      unlockFromGesture();
       if (masterGain) {
         masterGain.gain.value = 1;
       }
+      startMelodyLoop();
     }
     syncSoundButton();
   }
 
   function syncSoundButton() {
     var on = soundEnabled();
-    els.soundToggle.textContent = on ? "Звук" : "Без звука";
+    els.soundToggle.textContent = on ? "🔊 Звук вкл" : "🔇 Звук выкл";
     els.soundToggle.setAttribute("aria-pressed", on ? "true" : "false");
     els.soundToggle.setAttribute("aria-label", on ? "Выключить звук" : "Включить звук");
   }
 
-  function unlockAudio() {
+  function silentWavUri() {
+    var samples = 800;
+    var buffer = new ArrayBuffer(44 + samples);
+    var view = new DataView(buffer);
+    function write(offset, text) {
+      for (var i = 0; i < text.length; i += 1) {
+        view.setUint8(offset + i, text.charCodeAt(i));
+      }
+    }
+    write(0, "RIFF");
+    view.setUint32(4, 36 + samples, true);
+    write(8, "WAVE");
+    write(12, "fmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, 8000, true);
+    view.setUint32(28, 8000, true);
+    view.setUint16(32, 1, true);
+    view.setUint16(34, 8, true);
+    write(36, "data");
+    view.setUint32(40, samples, true);
+    for (var s = 0; s < samples; s += 1) {
+      view.setUint8(44 + s, 128);
+    }
+    var bytes = new Uint8Array(buffer);
+    var binary = "";
+    for (var b = 0; b < bytes.length; b += 1) {
+      binary += String.fromCharCode(bytes[b]);
+    }
+    return "data:audio/wav;base64," + btoa(binary);
+  }
+
+  function ensureSilentAudio() {
+    if (silentAudio) {
+      return silentAudio;
+    }
+    silentAudio = document.createElement("audio");
+    silentAudio.setAttribute("playsinline", "");
+    silentAudio.setAttribute("webkit-playsinline", "");
+    silentAudio.loop = true;
+    silentAudio.preload = "auto";
+    silentAudio.src = silentWavUri();
+    silentAudio.setAttribute("aria-hidden", "true");
+    return silentAudio;
+  }
+
+  function playSilentAudio() {
+    var audio = ensureSilentAudio();
+    var playPromise = audio.play();
+    if (playPromise && playPromise.catch) {
+      playPromise.catch(function () {});
+    }
+  }
+
+  function stopSilentAudio() {
+    if (!silentAudio) {
+      return;
+    }
+    try {
+      silentAudio.pause();
+    } catch (err) {}
+  }
+
+  function contextNeedsUnlock() {
+    return !audioCtx || audioCtx.state === "suspended" || audioCtx.state === "interrupted";
+  }
+
+  function playSilentBuffer(ctx) {
+    var buffer = ctx.createBuffer(1, 1, ctx.sampleRate || 22050);
+    var source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(ctx.destination);
+    source.start(0);
+  }
+
+  function ensureAudioGraph() {
     var Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) {
       return null;
     }
+    if (navigator.audioSession) {
+      navigator.audioSession.type = "playback";
+    }
     if (!audioCtx) {
       audioCtx = new Ctx();
       masterGain = audioCtx.createGain();
-      masterGain.gain.value = 1;
-      masterGain.connect(audioCtx.destination);
+      masterGain.gain.value = soundEnabled() ? 1 : 0;
+      compressor = audioCtx.createDynamicsCompressor();
+      compressor.threshold.value = -18;
+      compressor.knee.value = 12;
+      compressor.ratio.value = 4;
+      compressor.attack.value = 0.003;
+      compressor.release.value = 0.18;
+      masterGain.connect(compressor);
+      compressor.connect(audioCtx.destination);
+      audioCtx.addEventListener("statechange", function () {
+        if (audioCtx.state === "running" && soundEnabled() && document.visibilityState === "visible") {
+          startMelodyLoop();
+        }
+      });
     }
-    if (audioCtx.state === "suspended") {
-      audioCtx.resume();
-    }
-    audioUnlocked = true;
     return audioCtx;
+  }
+
+  function unlockFromGesture() {
+    var ctx = ensureAudioGraph();
+    if (!ctx) {
+      return null;
+    }
+    if (ctx.state === "suspended" || ctx.state === "interrupted") {
+      ctx.resume();
+    }
+    try {
+      playSilentBuffer(ctx);
+    } catch (err) {}
+    playSilentAudio();
+    return ctx;
   }
 
   function trackNode(node) {
@@ -129,9 +237,21 @@
     return node;
   }
 
+  function releaseNode(node) {
+    var index = activeNodes.indexOf(node);
+    if (index !== -1) {
+      activeNodes.splice(index, 1);
+    }
+    try {
+      node.disconnect();
+    } catch (err) {}
+  }
+
   function stopAllSound() {
     window.clearTimeout(melodyTimer);
+    window.clearTimeout(loopTimer);
     melodyTimer = null;
+    loopTimer = null;
     melodyPlaying = false;
     activeNodes.forEach(function (node) {
       try {
@@ -160,6 +280,12 @@
       gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
       osc.connect(gain);
       gain.connect(dest);
+      osc.onended = function () {
+        releaseNode(osc);
+        try {
+          gain.disconnect();
+        } catch (err) {}
+      };
       osc.start(start);
       osc.stop(start + duration + 0.02);
     });
@@ -169,7 +295,7 @@
     var time = startAt;
     MELODY.forEach(function (item) {
       var duration = item[1] * BEAT;
-      playBell(ctx, dest, NOTE[item[0]], time, Math.max(0.42, duration * 0.92), 0.045);
+      playBell(ctx, dest, NOTE[item[0]], time, Math.max(0.42, duration * 0.92), melodyVolume);
       time += duration;
     });
     return time - startAt;
@@ -177,25 +303,67 @@
 
   function playMelody() {
     if (!soundEnabled() || melodyPlaying || document.visibilityState !== "visible") {
-      return;
+      return false;
     }
-    var ctx = unlockAudio();
-    if (!ctx || !masterGain) {
-      return;
+    var ctx = audioCtx;
+    if (!ctx || !masterGain || ctx.state !== "running") {
+      return false;
     }
     melodyPlaying = true;
     var length = scheduleMelody(ctx, masterGain, ctx.currentTime + 0.02);
     window.clearTimeout(melodyTimer);
     melodyTimer = window.setTimeout(function () {
       melodyPlaying = false;
+      melodyTimer = null;
+      if (!soundEnabled() || document.visibilityState !== "visible") {
+        return;
+      }
+      window.clearTimeout(loopTimer);
+      loopTimer = window.setTimeout(function () {
+        loopTimer = null;
+        startMelodyLoop();
+      }, loopPauseMs);
     }, Math.ceil(length * 1000) + 80);
+    return true;
   }
 
-  function onFirstGesture() {
-    unlockAudio();
-    if (!introPlayed && soundEnabled()) {
+  function startMelodyLoop() {
+    if (!soundEnabled() || document.visibilityState !== "visible") {
+      return;
+    }
+    if (!audioCtx || audioCtx.state !== "running") {
+      return;
+    }
+    if (melodyPlaying || loopTimer) {
+      return;
+    }
+    if (playMelody()) {
       introPlayed = true;
-      playMelody();
+    }
+  }
+
+  function onAudioGesture(event) {
+    if (!contextNeedsUnlock() && introPlayed && melodyPlaying) {
+      return;
+    }
+    unlockFromGesture();
+    var target = event.target;
+    if (target && target.closest && target.closest("#sound-toggle")) {
+      return;
+    }
+    if (audioCtx && audioCtx.state === "running") {
+      startMelodyLoop();
+    } else if (audioCtx && audioCtx.resume) {
+      audioCtx.resume().then(function () {
+        startMelodyLoop();
+      }).catch(function () {});
+    }
+  }
+
+  function tryStartOnLoad() {
+    var ctx = ensureAudioGraph();
+    if (ctx && ctx.state === "running") {
+      startMelodyLoop();
     }
   }
 
@@ -768,7 +936,6 @@
         applyState(data.state);
         var button = els.grid.querySelector('[data-box="' + data.box + '"]');
         burstConfetti(button);
-        playMelody();
         if (data.n != null) {
           showModal(data.n);
         }
@@ -801,6 +968,10 @@
   }
 
   function onGridClick(event) {
+    unlockFromGesture();
+    if (audioCtx && audioCtx.state === "running") {
+      startMelodyLoop();
+    }
     var button = event.target.closest(".gift");
     if (!button || busy || !game) {
       return;
@@ -906,19 +1077,27 @@
     els.soundToggle.addEventListener("click", function () {
       setSound(!soundEnabled());
     });
+    tryStartOnLoad();
     els.modalClose.addEventListener("click", hideModal);
     els.modal.addEventListener("click", function (event) {
       if (event.target === els.modal) {
         hideModal();
       }
     });
-    document.addEventListener("pointerdown", onFirstGesture, { once: true });
-    document.addEventListener("keydown", onFirstGesture, { once: true });
+    document.addEventListener("touchend", onAudioGesture, true);
+    document.addEventListener("click", onAudioGesture, true);
+    document.addEventListener("keydown", onAudioGesture, true);
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "visible") {
         requestState().catch(function () {});
+        if (audioCtx && (audioCtx.state === "suspended" || audioCtx.state === "interrupted")) {
+          introPlayed = false;
+        } else if (soundEnabled()) {
+          startMelodyLoop();
+        }
       } else {
         stopAllSound();
+        stopSilentAudio();
         if (audioCtx && audioCtx.state === "running") {
           audioCtx.suspend();
         }
