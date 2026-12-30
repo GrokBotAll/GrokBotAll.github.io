@@ -279,6 +279,8 @@ a {
 .windows {
   position: absolute;
   inset: 0;
+  z-index: 3;
+  overflow: visible;
 }
 
 .window {
@@ -290,6 +292,7 @@ a {
   background: transparent;
   color: inherit;
   overflow: visible;
+  z-index: 3;
 }
 
 .gift-body,
@@ -303,14 +306,15 @@ a {
 }
 
 .gift-body {
-  top: 28%;
-  bottom: 4%;
+  top: 22%;
+  bottom: 0;
 }
 
 .gift-lid {
   top: 16%;
-  height: 22%;
+  height: 18%;
   z-index: 2;
+  overflow: visible;
   transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.4s ease;
 }
 
@@ -345,83 +349,32 @@ a {
   position: absolute;
   left: -4%;
   right: -4%;
-  top: -28%;
-  height: 42%;
+  top: -18%;
+  height: 34%;
   border-radius: 8px 8px 4px 4px;
   background: #fff;
   box-shadow: 0 2px 0 #d5e4f2;
+  z-index: 1;
 }
 
 .bow {
   position: absolute;
   left: 50%;
-  top: -70%;
-  width: 78%;
-  height: 78%;
+  bottom: 18%;
+  width: 72%;
+  aspect-ratio: 180 / 118;
+  height: auto;
   transform: translateX(-50%);
-  z-index: 3;
-}
-
-.bow i,
-.bow b {
-  position: absolute;
-  display: block;
-  background: #d7263d;
-}
-
-.bow i {
-  top: 8%;
-  width: 42%;
-  height: 62%;
-  border-radius: 50%;
-}
-
-.bow i:first-child { left: 2%; transform: rotate(-24deg); }
-.bow i:nth-child(2) { right: 2%; transform: rotate(24deg); }
-
-.bow b {
-  left: 50%;
-  top: 42%;
-  width: 22%;
-  height: 28%;
-  border-radius: 40%;
-  transform: translateX(-50%);
-  background: #b01b30;
-}
-
-.tone-red .bow i,
-.tone-red .bow b,
-.tone-rose .bow i,
-.tone-rose .bow b {
-  box-shadow: 0 0 0 1px #f0c65a;
-}
-
-.gift-charms {
-  position: absolute;
-  left: 8%;
-  right: 8%;
-  top: 58%;
-  display: flex;
-  justify-content: space-between;
+  z-index: 4;
   pointer-events: none;
+  filter: drop-shadow(0 1px 0 rgba(42, 12, 18, 0.55));
 }
 
-.gift-charms i {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: #f0c65a;
-}
-
-.gift-charms i:nth-child(2) {
-  width: 4px;
-  height: 7px;
-  border-radius: 40% 40% 50% 50% / 30% 30% 70% 70%;
-  background: #f4f7fa;
-}
-
-.gift-charms i:nth-child(3) {
-  background: #d7263d;
+.bow svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
 
 .tone-red { --box: #c81e34; --box-top: #e44558; }
@@ -432,11 +385,6 @@ a {
 .tone-teal { --box: #0f7f86; --box-top: #1aa3ab; }
 .tone-rose { --box: #c43d6e; --box-top: #e0628d; }
 .tone-navy { --box: #1c3f78; --box-top: #2f5ea3; }
-
-.tone-gold .gift-charms i:nth-child(2),
-.tone-gold .gift-charms i {
-  background: #1f5fbf;
-}
 
 .confetti {
   pointer-events: none;
@@ -526,43 +474,45 @@ a {
 .lock {
   position: absolute;
   left: 50%;
-  z-index: 3;
+  z-index: 6;
   transform: translateX(-50%);
   pointer-events: none;
 }
 
 .day-num {
-  top: 18%;
+  top: 39%;
   min-width: 1.1em;
   padding: 0 3px;
   border-radius: 6px;
-  background: rgba(18, 28, 48, 0.72);
+  background: rgba(18, 28, 48, 0.82);
   color: #fff;
-  font-size: 0.72rem;
+  font-size: 0.66rem;
   font-weight: 800;
-  line-height: 1.15;
+  line-height: 1.1;
   text-align: center;
 }
 
 .open-when {
-  bottom: 6%;
+  bottom: 5%;
+  padding: 1px 4px;
+  border-radius: 999px;
+  background: rgba(18, 28, 48, 0.78);
   color: #fff;
-  font-size: 0.48rem;
+  font-size: 0.46rem;
   font-weight: 700;
-  line-height: 1;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
+  line-height: 1.05;
   white-space: nowrap;
 }
 
 .lock {
-  top: 2%;
-  width: 9px;
-  height: 9px;
-  color: #f3e2bf;
-}
-
-.day-num {
-  top: 22%;
+  top: 34%;
+  left: auto;
+  right: 8%;
+  width: 10px;
+  height: 10px;
+  color: #f6e7c4;
+  transform: none;
+  filter: drop-shadow(0 0 1px rgba(18, 28, 48, 0.85));
 }
 
 .window.is-available .lock,

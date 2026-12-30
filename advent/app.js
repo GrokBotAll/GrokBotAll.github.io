@@ -55,8 +55,8 @@
     { day: 2, x: 280, y: 216, w: 50, h: 50 },
     { day: 3, x: 112, y: 126, w: 56, h: 52 },
     { day: 4, x: 252, y: 126, w: 56, h: 52 },
-    { day: 5, x: 10, y: 348, w: 50, h: 50 },
-    { day: 6, x: 64, y: 348, w: 50, h: 50 },
+    { day: 5, x: 10, y: 351, w: 50, h: 50 },
+    { day: 6, x: 64, y: 351, w: 50, h: 50 },
     { day: 7, x: 4, y: 190, w: 52, h: 50 },
     { day: 8, x: 254, y: 368, w: 50, h: 50 }
   ];
@@ -729,10 +729,71 @@
   function lockSvg() {
     return (
       '<svg class="lock" viewBox="0 0 16 16" aria-hidden="true">' +
-      '<rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/>' +
-      '<path d="M5.1 7V5.2a2.9 2.9 0 0 1 5.8 0V7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>' +
+      '<path d="M4.6 7.1V5.3a3.4 3.4 0 0 1 6.8 0v1.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' +
+      '<rect x="3.1" y="7" width="9.8" height="7.2" rx="1.5" fill="currentColor"/>' +
+      '<circle cx="8" cy="10.1" r="1.05" fill="#1b2838"/>' +
+      '<rect x="7.45" y="10.4" width="1.1" height="2.1" rx="0.4" fill="#1b2838"/>' +
       "</svg>"
     );
+  }
+
+  function makeBow(day) {
+    var wrap = document.createElement("span");
+    wrap.className = "bow";
+    wrap.setAttribute("aria-hidden", "true");
+    var tone = GIFT_TONES[(day - 1) % GIFT_TONES.length];
+    var gold = tone === "red" || tone === "rose";
+    var id = "adventBow" + day;
+    var stroke = gold ? "#7a5410" : "#6a1020";
+    var leftHi = gold ? "#fff6d2" : "#ff7a88";
+    var leftMid = gold ? "#f0c65a" : "#e1263c";
+    var leftLo = gold ? "#c4921d" : "#9d1428";
+    var rightHi = gold ? "#ffe9a0" : "#ff6d7c";
+    var rightMid = gold ? "#e0b03a" : "#d61f36";
+    var rightLo = gold ? "#a87812" : "#8f1224";
+    var tailHi = gold ? "#f0c65a" : "#e1263c";
+    var tailLo = gold ? "#a87812" : "#8e1224";
+    var knotHi = gold ? "#fff4c4" : "#ff8b96";
+    var knotMid = gold ? "#e0b03a" : "#d61f36";
+    var knotLo = gold ? "#8d6410" : "#8a1022";
+    var shade = gold ? "#8a6414" : "#7a1020";
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 180 118");
+    svg.setAttribute("aria-hidden", "true");
+    svg.innerHTML =
+      "<defs>" +
+        '<linearGradient id="' + id + 'L" x1="0" y1="0" x2="1" y2="1">' +
+          '<stop offset="0" stop-color="' + leftHi + '"/>' +
+          '<stop offset="0.42" stop-color="' + leftMid + '"/>' +
+          '<stop offset="1" stop-color="' + leftLo + '"/>' +
+        "</linearGradient>" +
+        '<linearGradient id="' + id + 'R" x1="1" y1="0" x2="0" y2="1">' +
+          '<stop offset="0" stop-color="' + rightHi + '"/>' +
+          '<stop offset="0.4" stop-color="' + rightMid + '"/>' +
+          '<stop offset="1" stop-color="' + rightLo + '"/>' +
+        "</linearGradient>" +
+        '<linearGradient id="' + id + 'T" x1="0" y1="0" x2="0" y2="1">' +
+          '<stop offset="0" stop-color="' + tailHi + '"/>' +
+          '<stop offset="1" stop-color="' + tailLo + '"/>' +
+        "</linearGradient>" +
+        '<radialGradient id="' + id + 'K" cx="38%" cy="32%" r="70%">' +
+          '<stop offset="0" stop-color="' + knotHi + '"/>' +
+          '<stop offset="0.55" stop-color="' + knotMid + '"/>' +
+          '<stop offset="1" stop-color="' + knotLo + '"/>' +
+        "</radialGradient>" +
+      "</defs>" +
+      '<path d="M78 58 C42 18 8 28 16 58 C8 90 50 98 82 68 Z" fill="url(#' + id + 'L)" stroke="' + stroke + '" stroke-width="7" stroke-linejoin="round"/>' +
+      '<path d="M102 58 C138 18 172 28 164 58 C172 90 130 98 98 68 Z" fill="url(#' + id + 'R)" stroke="' + stroke + '" stroke-width="7" stroke-linejoin="round"/>' +
+      '<path d="M34 52 C48 40 64 42 74 54 C62 50 48 52 38 62 Z" fill="#fff" opacity="0.34"/>' +
+      '<path d="M146 52 C132 40 116 42 106 54 C118 50 132 52 142 62 Z" fill="#fff" opacity="0.28"/>' +
+      '<path d="M28 64 C40 78 58 82 74 70 C60 78 42 76 30 66 Z" fill="' + shade + '" opacity="0.28"/>' +
+      '<path d="M152 64 C140 78 122 82 106 70 C120 78 138 76 150 66 Z" fill="' + shade + '" opacity="0.28"/>' +
+      '<path d="M78 70 L66 90 L76 86 L80 96 L90 74 Z" fill="url(#' + id + 'T)" stroke="' + stroke + '" stroke-width="7" stroke-linejoin="round"/>' +
+      '<path d="M102 70 L114 90 L104 86 L100 96 L90 74 Z" fill="url(#' + id + 'T)" stroke="' + stroke + '" stroke-width="7" stroke-linejoin="round"/>' +
+      '<ellipse cx="90" cy="66" rx="16" ry="13" fill="url(#' + id + 'K)" stroke="' + stroke + '" stroke-width="7"/>' +
+      '<ellipse cx="85" cy="61" rx="6" ry="3.4" fill="#fff" opacity="0.42"/>';
+    wrap.appendChild(svg);
+    return wrap;
   }
 
   function nextLockedDay() {
@@ -788,21 +849,25 @@
       body.className = "gift-body";
       body.innerHTML =
         '<span class="ribbon-v"></span>' +
-        '<span class="ribbon-h"></span>' +
-        '<span class="gift-charms" aria-hidden="true"><i></i><i></i><i></i></span>' +
-        (open ? "" : lockSvg()) +
-        '<span class="day-num">' + slot.day + "</span>" +
-        '<span class="open-when">' + shortOpenDate(slot.day) + "</span>";
+        '<span class="ribbon-h"></span>';
 
       var lid = document.createElement("span");
       lid.className = "gift-lid";
       lid.innerHTML =
         '<span class="ribbon-v"></span>' +
-        '<span class="lid-snow" aria-hidden="true"></span>' +
-        '<span class="bow" aria-hidden="true"><i></i><i></i><b></b></span>';
+        '<span class="lid-snow" aria-hidden="true"></span>';
+      lid.appendChild(makeBow(slot.day));
 
       btn.appendChild(body);
       btn.appendChild(lid);
+      if (!open) {
+        btn.insertAdjacentHTML("beforeend", lockSvg());
+      }
+      btn.insertAdjacentHTML(
+        "beforeend",
+        '<span class="day-num">' + slot.day + "</span>" +
+        '<span class="open-when">' + shortOpenDate(slot.day) + "</span>"
+      );
       btn.addEventListener("click", function () {
         onWindowClick(slot.day, btn);
       });
