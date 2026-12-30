@@ -226,20 +226,21 @@ h1 span {
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  margin-top: 18px;
+  gap: 18px 14px;
+  margin-top: 22px;
 }
 
 .gift {
   position: relative;
   display: block;
   width: 100%;
-  aspect-ratio: 1 / 1.02;
+  aspect-ratio: 1 / 1;
   padding: 0;
   border: 0;
   background: transparent;
   color: inherit;
   perspective: 700px;
+  overflow: visible;
 }
 
 .gift:disabled {
@@ -277,16 +278,98 @@ h1 span {
 
 .gift-body {
   top: 28%;
-  bottom: 8%;
+  bottom: 6%;
   overflow: hidden;
 }
 
 .gift-lid {
-  top: 16%;
-  height: 22%;
+  top: 10%;
+  height: 20%;
   z-index: 3;
+  overflow: visible;
   transform-origin: 50% 100%;
   transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.45s ease;
+}
+
+.lid-snow,
+.open-snow,
+.fir-twigs {
+  position: absolute;
+  pointer-events: none;
+}
+
+.lid-snow svg,
+.open-snow svg,
+.fir-twigs svg,
+.ornament svg,
+.bow svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.lid-snow {
+  left: -6%;
+  right: -6%;
+  top: -36%;
+  height: 92%;
+  z-index: 2;
+}
+
+.fir-twigs {
+  left: 2%;
+  right: 2%;
+  top: -58%;
+  height: 52%;
+  z-index: 4;
+}
+
+.open-snow {
+  display: none;
+  left: 2%;
+  right: 2%;
+  top: 22%;
+  height: 16%;
+  z-index: 4;
+}
+
+.gift.is-open .open-snow {
+  display: block;
+}
+
+.ornament {
+  position: absolute;
+  z-index: 4;
+  top: auto;
+  bottom: 22%;
+  width: 28px;
+  height: 34px;
+  pointer-events: none;
+}
+
+.ornament-stocking {
+  width: 30px;
+  height: 36px;
+}
+
+.ornament-a {
+  left: 4%;
+}
+
+.ornament-b {
+  right: 4%;
+}
+
+.gift.is-open .ornament {
+  top: auto;
+  bottom: 24%;
+  width: 26px;
+  height: 32px;
+}
+
+.gift.is-open .ornament-stocking {
+  width: 30px;
+  height: 36px;
 }
 
 .gift-lid::after {
@@ -329,74 +412,41 @@ h1 span {
 .bow {
   position: absolute;
   left: 50%;
-  top: -46%;
-  width: 54%;
-  height: 70%;
+  top: -30px;
+  width: 105px;
+  height: 68px;
   transform: translateX(-50%);
-  z-index: 4;
-}
-
-.bow i,
-.bow b {
-  position: absolute;
-  display: block;
-  background: linear-gradient(180deg, #ffe08a, #e0b03a);
-}
-
-.bow .loop {
-  top: 8%;
-  width: 42%;
-  height: 58%;
-  border: 5px solid #e0b03a;
-  border-radius: 50%;
-  background: transparent;
-}
-
-.bow .loop-l { left: 4%; transform: rotate(-28deg); }
-.bow .loop-r { right: 4%; transform: rotate(28deg); }
-
-.bow .tail {
-  top: 48%;
-  width: 16%;
-  height: 48%;
-  border-radius: 0 0 4px 4px;
-}
-
-.bow .tail-l { left: 34%; transform: rotate(16deg); }
-.bow .tail-r { right: 34%; transform: rotate(-16deg); }
-
-.bow .knot {
-  left: 50%;
-  top: 38%;
-  width: 22%;
-  height: 28%;
-  border-radius: 40%;
-  transform: translateX(-50%);
-  background: #f6d36a;
+  z-index: 6;
+  pointer-events: none;
 }
 
 .tag {
   position: absolute;
   left: 50%;
-  top: 52%;
-  z-index: 2;
-  padding: 7px 8px;
-  border-radius: 12px;
-  background: #fff;
-  box-shadow: 0 6px 14px rgba(22, 58, 115, 0.12);
+  bottom: 10%;
+  top: auto;
+  z-index: 5;
+  max-width: 42%;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
   transform: translateX(-50%);
   text-align: center;
 }
 
 .tag-open {
   display: inline-block;
-  margin-top: 2px;
-  padding: 4px 12px;
+  padding: 2px 8px;
   border-radius: 999px;
   background: var(--red);
   color: #fff;
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 700;
+  line-height: 1.2;
+}
+
+.tone-red .tag-open {
+  box-shadow: 0 0 0 2px #fff;
 }
 
 .gift-number {
@@ -423,7 +473,7 @@ h1 span {
   left: 50%;
   bottom: 8%;
   z-index: 2;
-  max-width: 78%;
+  max-width: 46%;
   padding: 3px 8px;
   overflow: hidden;
   border-radius: 999px;
@@ -445,6 +495,18 @@ h1 span {
 .gift.is-open .gift-lid {
   transform: translateY(-78%) rotate(-18deg);
   opacity: 0;
+}
+
+.gift.is-open .gift-body {
+  top: 10%;
+}
+
+.gift.is-open .gift-number {
+  top: 42%;
+}
+
+.gift.is-open .open-snow {
+  top: 4%;
 }
 
 .gift.is-open .tag {
@@ -547,7 +609,7 @@ h1 span {
 @media (min-width: 900px) {
   .grid {
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 18px;
+    gap: 20px 18px;
   }
 
   .page {
